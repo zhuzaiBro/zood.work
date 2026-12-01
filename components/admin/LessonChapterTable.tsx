@@ -4,7 +4,6 @@ import { useMemo, useRef, useState, type HTMLAttributes } from 'react';
 import { App, Button, InputNumber, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { EditOutlined, HolderOutlined } from '@ant-design/icons';
-import { patchCourseContent } from '@/lib/admin/videoApiClient';
 import { isDocumentOnlyLesson } from '@/lib/lessonContent';
 
 export interface LessonRow {
@@ -18,7 +17,6 @@ export interface LessonRow {
   duration?: string;
   durationSeconds?: number | null;
   isFree: boolean;
-  isPublished: boolean;
   isLocked: boolean;
   videoUrl?: string | null;
   videoId?: string | null;
@@ -118,9 +116,7 @@ export default function LessonChapterTable({
   const { message } = App.useApp();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
-  const [reordering, setReordering] = useState(false);
-  const [publishingId, setPublishingId] = useState<string | null>(null);
-  const saving = reordering || publishingId !== null;
+  const [saving, setSaving] = useState(false);
   const snapshotRef = useRef<LessonRow[]>([]);
 
   const sortedLessons = useMemo(() => sortLessons(lessons), [lessons]);
@@ -128,7 +124,7 @@ export default function LessonChapterTable({
   const applyReorder = async (nextLessons: LessonRow[]) => {
     snapshotRef.current = sortedLessons;
     onLessonsChange(chapterId, nextLessons);
-    setReordering(true);
+    setSaving(true);
 
     try {
       await persistLessonOrder(
@@ -140,24 +136,7 @@ export default function LessonChapterTable({
       onLessonsChange(chapterId, snapshotRef.current);
       message.error(error instanceof Error ? error.message : '保存排序失败');
     } finally {
-      setReordering(false);
-    }
-  };
-
-  const changePublication = async (record: LessonRow) => {
-    setPublishingId(record.id);
-    try {
-      const { lesson } = await patchCourseContent<{ lesson: { is_published: boolean } }>(
-        '/api/lessons', { id: record.id, isPublished: !record.isPublished },
-      );
-      onLessonsChange(chapterId, lessons.map(item =>
-        item.id === record.id ? { ...item, isPublished: lesson.is_published } : item,
-      ));
-      message.success(lesson.is_published ? '课时已上架' : '课时已下架');
-    } catch (error) {
-      message.error(error instanceof Error ? error.message : '课时上下架失败');
-    } finally {
-      setPublishingId(null);
+      setSaving(false);
     }
   };
 
@@ -271,16 +250,6 @@ export default function LessonChapterTable({
       },
     },
     {
-      title: '课时状态',
-      key: 'publication',
-      width: 90,
-      render: (_, record) => (
-        <Tag color={record.isPublished ? 'green' : 'orange'}>
-          {record.isPublished ? '已上架' : '已下架'}
-        </Tag>
-      ),
-    },
-    {
       title: '资料',
       key: 'resources',
       width: 120,
@@ -325,21 +294,11 @@ export default function LessonChapterTable({
     {
       title: '操作',
       key: 'actions',
-      width: 150,
+      width: 80,
       render: (_, record) => (
-        <Space>
-          <Button size="small" icon={<EditOutlined />} onClick={() => onEdit(record)}>
-            编辑
-          </Button>
-          <Button
-            size="small"
-            disabled={saving}
-            loading={publishingId === record.id}
-            onClick={() => changePublication(record)}
-          >
-            {record.isPublished ? '下架' : '上架'}
-          </Button>
-        </Space>
+        <Button size="small" icon={<EditOutlined />} onClick={() => onEdit(record)}>
+          编辑
+        </Button>
       ),
     },
   ];

@@ -10,24 +10,14 @@ import {
   Input,
   InputNumber,
   Modal,
-  Select,
-  Space,
   Switch,
-  Typography,
 } from 'antd';
 import { PictureOutlined } from '@ant-design/icons';
-
-const STATUS_OPTIONS = [
-  { value: 'draft', label: '草稿', description: '仅管理员可见，前台不展示' },
-  { value: 'published', label: '已上架', description: '在课程列表中公开可见' },
-  { value: 'archived', label: '已下架', description: '从学员端隐藏整门课程' },
-] as const;
 
 export type CourseSettingsValues = CourseTopicValues & {
   title: string;
   description?: string;
   coverImageUrl?: string;
-  status: string;
   isFree: boolean;
   price: number;
 };
@@ -40,8 +30,6 @@ interface CourseSettingsModalProps {
   onSubmit: (values: CourseSettingsValues) => void | Promise<void>;
 }
 
-const { Text } = Typography;
-
 export default function CourseSettingsModal({
   open,
   loading,
@@ -52,7 +40,6 @@ export default function CourseSettingsModal({
   const [form] = Form.useForm<CourseSettingsValues>();
   const [coverUrl, setCoverUrl] = useState<string | undefined>();
   const isFreeWatch = Form.useWatch('isFree', form);
-  const statusWatch = Form.useWatch('status', form);
 
   useEffect(() => {
     if (!open) return;
@@ -62,7 +49,6 @@ export default function CourseSettingsModal({
       category: initialValues?.category ?? '',
       tags: initialValues?.tags ?? [],
       coverImageUrl: initialValues?.coverImageUrl ?? '',
-      status: initialValues?.status ?? 'draft',
       isFree: initialValues?.isFree ?? false,
       price: initialValues?.price ?? 0,
     });
@@ -181,40 +167,22 @@ export default function CourseSettingsModal({
         <CourseTopicFields />
         <Divider style={{ margin: '12px 0' }} />
 
-        <Space size={16} style={{ width: '100%' }} align="start">
-          <Form.Item
-            name="status"
-            label="可见度"
-            rules={[{ required: true, message: '请选择可见度' }]}
-            style={{ flex: 1, marginBottom: 12 }}
-          >
-            <Select
-              options={STATUS_OPTIONS.map((item) => ({
-                value: item.value,
-                label: item.label,
-              }))}
-            />
-          </Form.Item>
-          <Form.Item
-            name="isFree"
-            label="免费课程"
-            valuePropName="checked"
-            style={{ marginBottom: 12 }}
-          >
-            <Switch
-              checkedChildren="免费"
-              unCheckedChildren="付费"
-              onChange={(checked) => {
-                if (checked) {
-                  form.setFieldValue('price', 0);
-                }
-              }}
-            />
-          </Form.Item>
-        </Space>
-        <Text type="secondary" style={{ display: 'block', marginTop: -8, marginBottom: 12, fontSize: 12 }}>
-          {STATUS_OPTIONS.find((item) => item.value === statusWatch)?.description}
-        </Text>
+        <Form.Item
+          name="isFree"
+          label="免费课程"
+          valuePropName="checked"
+          style={{ marginBottom: 12 }}
+        >
+          <Switch
+            checkedChildren="免费"
+            unCheckedChildren="付费"
+            onChange={(checked) => {
+              if (checked) {
+                form.setFieldValue('price', 0);
+              }
+            }}
+          />
+        </Form.Item>
         <Form.Item
           name="price"
           label="价格（元）"

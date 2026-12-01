@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useRef, useState, type HTMLAttributes } from 'react';
-import { patchCourseContent } from '@/lib/admin/videoApiClient';
+import { fetchVideoApiJson } from '@/lib/admin/videoApiClient';
 import { App, Button, InputNumber, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { HolderOutlined } from '@ant-design/icons';
@@ -186,10 +186,17 @@ export default function CourseListTable({
     const status = record.status === 'published' ? 'archived' : 'published';
     setPublishingId(record.id);
     try {
-      const { course } = await patchCourseContent<{ course: Pick<CourseRow, 'status'> }>(
-        `/api/courses/${record.id}`, { status },
+      const { course } = await fetchVideoApiJson<{ course: Pick<CourseRow, 'status'> }>(
+        `/api/courses/${record.id}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status }),
+        },
       );
-      onCoursesChange(courses.map(item => item.id === record.id ? { ...item, status: course.status } : item));
+      onCoursesChange(courses.map(item =>
+        item.id === record.id ? { ...item, status: course.status } : item,
+      ));
       message.success(course.status === 'published' ? '课程已上架' : '课程已下架');
     } catch (error) {
       message.error(error instanceof Error ? error.message : '更新上下架状态失败');
@@ -354,8 +361,12 @@ export default function CourseListTable({
       render: (_, record) => (
         <Space>
           <Link href={`/admin/videoManage/${record.id}`}>管理</Link>
-          <Button size="small" disabled={saving} loading={publishingId === record.id}
-            onClick={() => changePublication(record)}>
+          <Button
+            size="small"
+            disabled={saving}
+            loading={publishingId === record.id}
+            onClick={() => changePublication(record)}
+          >
             {record.status === 'published' ? '下架' : '上架'}
           </Button>
         </Space>

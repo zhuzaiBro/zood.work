@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { browserUser } from '@/lib/auth/session';
-import { patchCourseContent } from '@/lib/admin/videoApiClient';
 import { platformBrowser } from '@/lib/platform/client';
 import LessonUploadModal from '@/components/admin/LessonUploadModal';
 import CourseSettingsModal, {
@@ -51,7 +50,6 @@ interface LessonItem {
   duration?: string;
   durationSeconds?: number | null;
   isFree: boolean;
-  isPublished: boolean;
   isLocked: boolean;
   videoUrl?: string | null;
   videoId?: string | null;
@@ -105,7 +103,6 @@ interface CourseDetailResponse {
       contentMarkdown?: string | null;
       durationSeconds?: number | null;
       isFree?: boolean;
-      isPublished: boolean;
       isLocked?: boolean;
       videoUrl?: string | null;
       videoId?: string | null;
@@ -188,7 +185,6 @@ export default function CourseDetailPage() {
           contentMarkdown: lesson.contentMarkdown,
           durationSeconds: lesson.durationSeconds ?? null,
           isFree: Boolean(lesson.isFree),
-          isPublished: lesson.isPublished,
           isLocked: Boolean(lesson.isLocked),
           videoUrl: lesson.videoUrl,
           videoId: lesson.videoId,
@@ -256,17 +252,19 @@ export default function CourseDetailPage() {
     setSettingsSaving(true);
 
     try {
-      const { course: updated } = await patchCourseContent<{ course: UpdatedCourseRow }>(
-        `/api/courses/${courseId}`,
+      const { course: updated } = await platformBrowser<{ course: UpdatedCourseRow }>(
+        `/api/platform/courses/${courseId}`,
         {
-          title: values.title,
-          description: values.description,
-          category: values.category?.trim() || null,
-          tags: values.tags ?? [],
-          coverImageUrl: values.coverImageUrl || null,
-          status: values.status,
-          isFree: values.isFree,
-          price: values.isFree ? 0 : values.price,
+          method: 'PATCH',
+          body: {
+            title: values.title,
+            description: values.description,
+            category: values.category?.trim() || null,
+            tags: values.tags ?? [],
+            coverImageUrl: values.coverImageUrl || null,
+            isFree: values.isFree,
+            price: values.isFree ? 0 : values.price,
+          },
         },
       );
       setCourse({

@@ -55,14 +55,6 @@ export async function fetchVideoApiJson<T>(
   return body as T;
 }
 
-export function patchCourseContent<T>(url: string, body: Record<string, unknown>) {
-  return fetchVideoApiJson<T>(url, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-}
-
 export async function listVideos(
   page = 1,
   pageSize = 10,
