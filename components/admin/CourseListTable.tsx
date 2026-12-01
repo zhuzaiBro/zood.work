@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useMemo, useRef, useState, type HTMLAttributes } from 'react';
-import { App, InputNumber, Space, Table, Tag, Typography } from 'antd';
+import { patchCourseContent } from '@/lib/admin/videoApiClient';
+import { App, Button, InputNumber, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { HolderOutlined } from '@ant-design/icons';
 
@@ -27,8 +28,8 @@ interface CourseListTableProps {
 
 const statusMap: Record<string, { color: string; label: string }> = {
   draft: { color: 'default', label: '草稿' },
-  published: { color: 'green', label: '已发布' },
-  archived: { color: 'orange', label: '已归档' },
+  published: { color: 'green', label: '已上架' },
+  archived: { color: 'orange', label: '已下架' },
 };
 
 const { Text } = Typography;
@@ -153,11 +154,14 @@ function CourseCover({ url }: { url: string | null }) {
 export default function CourseListTable({
   courses,
   onCoursesChange,
+  loading = false,
 }: CourseListTableProps) {
   const { message } = App.useApp();
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTargetId, setDropTargetId] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [reordering, setReordering] = useState(false);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const saving = reordering || publishingId !== null || loading;
   const snapshotRef = useRef<CourseRow[]>([]);
 
   const sortedCourses = useMemo(() => sortCourses(courses), [courses]);
@@ -165,7 +169,7 @@ export default function CourseListTable({
   const applyReorder = async (nextCourses: CourseRow[]) => {
     snapshotRef.current = sortedCourses;
     onCoursesChange(nextCourses);
-    setSaving(true);
+    setReordering(true);
 
     try {
       await persistCourseOrder(nextCourses.map((course) => course.id));
@@ -174,7 +178,23 @@ export default function CourseListTable({
       onCoursesChange(snapshotRef.current);
       message.error(error instanceof Error ? error.message : '保存排序失败');
     } finally {
-      setSaving(false);
+      setReordering(false);
+    }
+  };
+
+  const changePublication = async (record: CourseRow) => {
+    const status = record.status === 'published' ? 'archived' : 'published';
+    setPublishingId(record.id);
+    try {
+      const { course } = await patchCourseContent<{ course: Pick<CourseRow, 'status'> }>(
+        `/api/courses/${record.id}`, { status },
+      );
+      onCoursesChange(courses.map(item => item.id === record.id ? { ...item, status: course.status } : item));
+      message.success(course.status === 'published' ? '课程已上架' : '课程已下架');
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '更新上下架状态失败');
+    } finally {
+      setPublishingId(null);
     }
   };
 
@@ -330,8 +350,16 @@ export default function CourseListTable({
     {
       title: '操作',
       key: 'actions',
-      width: 72,
-      render: (_, record) => <Link href={`/admin/videoManage/${record.id}`}>管理</Link>,
+      width: 150,
+      render: (_, record) => (
+        <Space>
+          <Link href={`/admin/videoManage/${record.id}`}>管理</Link>
+          <Button size="small" disabled={saving} loading={publishingId === record.id}
+            onClick={() => changePublication(record)}>
+            {record.status === 'published' ? '下架' : '上架'}
+          </Button>
+        </Space>
+      ),
     },
   ];
 

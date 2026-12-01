@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { platformServer } from '@/lib/platform/server';
 import { platformErrorResponse } from '@/lib/platform/proxy';
@@ -23,6 +24,7 @@ export async function PATCH(request: NextRequest) {
       method: 'PATCH',
       body,
     });
+    revalidatePath('/courses');
     return NextResponse.json(lesson);
   } catch (error) {
     return platformErrorResponse(error);

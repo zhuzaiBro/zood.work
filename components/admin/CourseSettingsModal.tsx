@@ -19,8 +19,8 @@ import { PictureOutlined } from '@ant-design/icons';
 
 const STATUS_OPTIONS = [
   { value: 'draft', label: '草稿', description: '仅管理员可见，前台不展示' },
-  { value: 'published', label: '已发布', description: '在课程列表中公开可见' },
-  { value: 'archived', label: '已归档', description: '下架隐藏，已购用户策略待定' },
+  { value: 'published', label: '已上架', description: '在课程列表中公开可见' },
+  { value: 'archived', label: '已下架', description: '从学员端隐藏整门课程' },
 ] as const;
 
 export type CourseSettingsValues = CourseTopicValues & {

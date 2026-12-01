@@ -172,7 +172,7 @@ export default function VideoManagePage() {
             </Text>
             <CourseListTable
               courses={courses}
-              loading={false}
+              loading={loading}
               onCoursesChange={setCourses}
             />
           </>
