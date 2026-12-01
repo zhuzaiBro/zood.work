@@ -137,8 +137,8 @@ export default async function WorkSamplePage({ params }: PageProps) {
   const Content = sampleContents[sample.slug];
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-5 text-slate-800 sm:px-8 sm:pt-8">
-      <Link href="/#career-directions" className="inline-flex min-h-11 items-center gap-2 rounded text-sm font-medium text-slate-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700">
-        <span aria-hidden="true">←</span> 回到岗位作品集
+      <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded text-sm font-medium text-slate-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700">
+        <span aria-hidden="true">←</span> 返回首页
       </Link>
       <div className="mt-3 grid items-start gap-6 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-10">
         <header className="min-w-0 lg:sticky lg:top-[calc(var(--site-header-height)+1.5rem)]">

@@ -659,14 +659,14 @@ export default function TronHeroSection() {
               从你会的事开始，<br />试一份出海工作
             </h1>
             <p className="mt-5 max-w-xl text-base leading-8 text-[#c7d5e7] sm:text-lg">
-              还没想好做哪种出海工作？看看运营怎么写商品页、商务怎么谈合作、开发怎么做 AI 客服，再选一个你想试的方向。
+              还没想好做哪种出海工作？先看看跨境运营、海外商务和 AI 开发岗位都在招什么人，再挑一门课，练一项招聘要求里写到的技能。
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
-                href="#career-directions"
+                href="/courses"
                 className="inline-flex items-center rounded-full bg-[linear-gradient(135deg,#5f82ff,#8fe7ff)] px-7 py-3 text-sm font-semibold text-[#04101f] shadow-[0_20px_45px_rgba(86,145,255,0.28)] transition-transform duration-200 hover:-translate-y-0.5"
               >
-                看岗位作品集
+                浏览实战课程
               </Link>
               <Link
                 href="/jobs"
