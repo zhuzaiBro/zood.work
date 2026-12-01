@@ -3,22 +3,10 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-
-export type CourseCatalogItem = {
-  id: string;
-  title: string;
-  description: string | null;
-  cover_image_url: string | null;
-  price: number;
-  is_free: boolean;
-  status: string;
-  created_at: string;
-  lessonCount: number;
-  totalDuration: number;
-};
+import type { PublishedCourseWithStats } from '@/lib/courses/getPublishedCoursesWithStats';
 
 type CourseCatalogProps = {
-  courses: CourseCatalogItem[];
+  courses: PublishedCourseWithStats[];
 };
 
 type CourseFilter = 'all' | 'free' | 'paid' | 'ready';
@@ -41,21 +29,27 @@ function formatLearningTime(seconds: number) {
 export default function CourseCatalog({ courses }: CourseCatalogProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CourseFilter>('all');
+  const [category, setCategory] = useState('');
+  const [tag, setTag] = useState('');
   const normalizedQuery = query.trim().toLowerCase();
+  const categories = [...new Set(courses.flatMap(course => course.category ? [course.category] : []))];
+  const categoryCourses = category ? courses.filter(course => course.category === category) : courses;
+  const tags = [...new Set(categoryCourses.flatMap(course => course.tags))].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  const filtered = Boolean(normalizedQuery || category || tag || filter !== 'all');
 
   const visibleCourses = useMemo(() => {
     return courses.filter((course) => {
       const matchesQuery =
         !normalizedQuery ||
-        `${course.title} ${course.description ?? ''}`.toLowerCase().includes(normalizedQuery);
+        [course.title, course.description, course.category, ...course.tags].join(' ').toLowerCase().includes(normalizedQuery);
       const matchesFilter =
         filter === 'all' ||
         (filter === 'free' && course.is_free) ||
         (filter === 'paid' && !course.is_free) ||
         (filter === 'ready' && course.lessonCount > 0);
-      return matchesQuery && matchesFilter;
+      return matchesQuery && matchesFilter && (!category || course.category === category) && (!tag || course.tags.includes(tag));
     });
-  }, [courses, filter, normalizedQuery]);
+  }, [courses, filter, normalizedQuery, category, tag]);
 
   const readyCount = courses.filter((course) => course.lessonCount > 0).length;
   const lessonCount = courses.reduce((sum, course) => sum + course.lessonCount, 0);
@@ -72,20 +66,21 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
               </svg>
               <input
                 type="search"
+                aria-label="搜索课程、分类或标签"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索课程名称或学习方向"
+                placeholder="搜索课程、分类或标签"
                 className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
               />
             </div>
-            <div className="flex gap-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-100/80 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="课程筛选">
+            <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1 lg:flex" role="group" aria-label="课程状态与价格">
               {filters.map((item) => (
                 <button
                   key={item.value}
                   type="button"
                   onClick={() => setFilter(item.value)}
                   aria-pressed={filter === item.value}
-                  className={`h-9 whitespace-nowrap rounded-md px-4 text-sm font-semibold transition ${
+                  className={`h-9 whitespace-nowrap rounded-md px-1.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${
                     filter === item.value
                       ? 'bg-white text-slate-950 shadow-sm'
                       : 'text-slate-500 hover:text-slate-900'
@@ -96,20 +91,45 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
               ))}
             </div>
           </div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-slate-200/70 pt-3">
+            <div role="group" aria-label="课程分类" className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-sm font-semibold text-slate-600">课程分类</span>
+              {['', ...categories].map(name => (
+                <button key={name} type="button" aria-pressed={category === name}
+                  onClick={() => {
+                    setCategory(name);
+                    if (tag && name && !courses.some(course => course.category === name && course.tags.includes(tag))) setTag('');
+                  }}
+                  className={`min-h-9 rounded-md px-3 text-sm font-medium focus-visible:outline-blue-600 ${category === name ? 'bg-sky-100 text-sky-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                  {name || '全部分类'}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
+              <label htmlFor="course-skill-tag">技能标签</label>
+              <select id="course-skill-tag" value={tag} onChange={event => setTag(event.target.value)}
+                className="h-9 max-w-52 rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 focus-visible:outline-blue-600">
+                <option value="">全部标签</option>
+                {tags.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </div>
+          </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-4 flex items-center justify-between">
-          <p className="text-sm font-medium text-slate-500">
-            {query || filter !== 'all' ? `找到 ${visibleCourses.length} 门课程` : `${courses.length} 门课程 · ${readyCount} 门可立即学习 · ${lessonCount} 节课时`}
+          <p role="status" className="text-sm font-medium text-slate-500">
+            {filtered ? `找到 ${visibleCourses.length} 门课程` : `${courses.length} 门课程 · ${readyCount} 门可立即学习 · ${lessonCount} 节课时`}
           </p>
-          {(query || filter !== 'all') && (
+          {(filtered || query) && (
             <button
               type="button"
               onClick={() => {
                 setQuery('');
                 setFilter('all');
+                setCategory('');
+                setTag('');
               }}
               className="text-sm font-semibold text-sky-700 hover:text-sky-900"
             >
@@ -124,8 +144,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
               const learningTime = formatLearningTime(course.totalDuration);
               const available = course.lessonCount > 0;
               return (
-                <article key={course.id} className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_16px_34px_rgba(15,23,42,0.09)]">
-                  <Link href={`/learn?courseId=${course.id}`} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
+                <article key={course.id} className="group relative flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_16px_34px_rgba(15,23,42,0.09)] focus-within:ring-2 focus-within:ring-sky-500">
                     <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
                       {course.cover_image_url ? (
                         <Image src={course.cover_image_url} alt={course.title} fill unoptimized sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-[1.03]" />
@@ -143,12 +162,26 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                         <span className="absolute right-3 top-3 rounded-md bg-slate-950/80 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">即将开课</span>
                       )}
                     </div>
-                    <div className="p-5">
-                      <h2 className="line-clamp-2 min-h-14 text-xl font-black leading-7 text-slate-950 transition group-hover:text-sky-700">{course.title}</h2>
-                      <p className="mt-2 line-clamp-2 min-h-12 text-sm leading-6 text-slate-600">{course.description || '系统整理课程内容，跟着课时逐步完成学习。'}</p>
-                      <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-slate-500">
-                        <span className="rounded-md bg-slate-100 px-2.5 py-1.5">{course.lessonCount} 节课</span>
-                        {learningTime && <span className="rounded-md bg-slate-100 px-2.5 py-1.5">约 {learningTime}</span>}
+                    <div className="flex flex-1 flex-col p-5">
+                      {course.category && <p className="mb-1 text-xs font-semibold text-sky-700">{course.category}</p>}
+                      <h2 className="text-xl font-black leading-7 text-slate-950 transition group-hover:text-sky-700">
+                        <Link href={`/learn?courseId=${course.id}`} className="after:absolute after:inset-0 focus-visible:outline-blue-600">{course.title}</Link>
+                      </h2>
+                      {course.description && <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{course.description}</p>}
+                      {course.tags.length > 0 && (
+                        <div className="mb-1 mt-3 flex flex-wrap gap-1.5" role="group" aria-label="课程技能标签">
+                          {course.tags.map(name => (
+                            <button key={name} type="button" aria-label={`筛选标签 ${name}`} aria-pressed={tag === name}
+                              onClick={() => setTag(tag === name ? '' : name)}
+                              className={`relative z-10 rounded-md border px-2 py-1 text-xs font-medium focus-visible:outline-blue-600 ${tag === name ? 'border-sky-300 bg-sky-50 text-sky-800' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-300 hover:text-sky-700'}`}>
+                              {name}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <div className="mt-auto flex flex-wrap gap-2 pt-4 text-xs text-slate-500">
+                        <span>{course.lessonCount} 节课</span>
+                        {learningTime && <span>· 约 {learningTime}</span>}
                       </div>
                       <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
                         <span className="text-xs text-slate-400">{new Date(course.created_at).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short' })}</span>
@@ -160,7 +193,6 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                         </span>
                       </div>
                     </div>
-                  </Link>
                 </article>
               );
             })}

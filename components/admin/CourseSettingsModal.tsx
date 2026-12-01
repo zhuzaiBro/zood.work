@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import QiniuUploader from '@/components/QiniuUploader';
+import CourseTopicFields, { type CourseTopicValues } from '@/components/admin/CourseTopicFields';
 import {
   Button,
   Divider,
@@ -22,7 +23,7 @@ const STATUS_OPTIONS = [
   { value: 'archived', label: '已归档', description: '下架隐藏，已购用户策略待定' },
 ] as const;
 
-export type CourseSettingsValues = {
+export type CourseSettingsValues = CourseTopicValues & {
   title: string;
   description?: string;
   coverImageUrl?: string;
@@ -34,7 +35,7 @@ export type CourseSettingsValues = {
 interface CourseSettingsModalProps {
   open: boolean;
   loading?: boolean;
-  initialValues?: Partial<CourseSettingsValues>;
+  initialValues?: { [K in keyof CourseSettingsValues]?: CourseSettingsValues[K] | null };
   onCancel: () => void;
   onSubmit: (values: CourseSettingsValues) => void | Promise<void>;
 }
@@ -58,6 +59,8 @@ export default function CourseSettingsModal({
     form.setFieldsValue({
       title: initialValues?.title ?? '',
       description: initialValues?.description ?? '',
+      category: initialValues?.category ?? '',
+      tags: initialValues?.tags ?? [],
       coverImageUrl: initialValues?.coverImageUrl ?? '',
       status: initialValues?.status ?? 'draft',
       isFree: initialValues?.isFree ?? false,
@@ -175,6 +178,7 @@ export default function CourseSettingsModal({
           </div>
         ) : null}
 
+        <CourseTopicFields />
         <Divider style={{ margin: '12px 0' }} />
 
         <Space size={16} style={{ width: '100%' }} align="start">

@@ -68,6 +68,8 @@ interface CourseDetail {
   id: string;
   title: string;
   description?: string | null;
+  category?: string | null;
+  tags?: string[];
   coverImageUrl?: string | null;
   status: string;
   isFree: boolean;
@@ -79,6 +81,8 @@ interface CourseDetailResponse {
     id: string;
     title: string;
     description?: string | null;
+    category?: string | null;
+    tags?: string[];
     coverImageUrl?: string | null;
     status: string;
     isFree: boolean;
@@ -111,6 +115,8 @@ interface UpdatedCourseRow {
   id: string;
   title: string;
   description?: string | null;
+  category?: string | null;
+  tags?: string[];
   cover_image_url?: string | null;
   status: string;
   is_free: boolean;
@@ -190,6 +196,8 @@ export default function CourseDetailPage() {
         id: courseRow.id,
         title: courseRow.title,
         description: courseRow.description,
+        category: courseRow.category,
+        tags: courseRow.tags,
         coverImageUrl: courseRow.coverImageUrl,
         status: courseRow.status,
         isFree: Boolean(courseRow.isFree),
@@ -251,6 +259,8 @@ export default function CourseDetailPage() {
           body: {
             title: values.title,
             description: values.description,
+            category: values.category?.trim() || null,
+            tags: values.tags ?? [],
             coverImageUrl: values.coverImageUrl || null,
             status: values.status,
             isFree: values.isFree,
@@ -262,6 +272,8 @@ export default function CourseDetailPage() {
         id: updated.id,
         title: updated.title,
         description: updated.description,
+        category: updated.category,
+        tags: updated.tags,
         coverImageUrl: updated.cover_image_url,
         status: updated.status,
         isFree: Boolean(updated.is_free),
@@ -580,18 +592,7 @@ export default function CourseDetailPage() {
       <CourseSettingsModal
         open={settingsModalOpen}
         loading={settingsSaving}
-        initialValues={
-          course
-            ? {
-                title: course.title,
-                description: course.description ?? '',
-                coverImageUrl: course.coverImageUrl ?? '',
-                status: course.status,
-                isFree: course.isFree,
-                price: course.price,
-              }
-            : undefined
-        }
+        initialValues={course ?? undefined}
         onCancel={() => setSettingsModalOpen(false)}
         onSubmit={handleSaveSettings}
       />

@@ -100,6 +100,8 @@ export default function VideoManagePage() {
           body: {
             title,
             description: values.description?.trim() || null,
+            category: values.category?.trim() || null,
+            tags: values.tags ?? [],
           },
         },
       );

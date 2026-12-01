@@ -1,8 +1,9 @@
 'use client';
 
 import { Form, Input, Modal } from 'antd';
+import CourseTopicFields, { type CourseTopicValues } from '@/components/admin/CourseTopicFields';
 
-export type CourseFormValues = {
+export type CourseFormValues = CourseTopicValues & {
   title: string;
   description?: string;
 };
@@ -25,17 +26,14 @@ export default function CourseFormModal({
   const handleOk = async () => {
     const values = await form.validateFields();
     await onSubmit(values);
-    form.resetFields();
   };
 
   return (
     <Modal
       title="创建课程"
       open={open}
-      onCancel={() => {
-        form.resetFields();
-        onCancel();
-      }}
+      onCancel={onCancel}
+      afterClose={() => form.resetFields()}
       onOk={handleOk}
       okText={loading ? '创建中' : '创建'}
       cancelText="取消"
@@ -53,6 +51,7 @@ export default function CourseFormModal({
         <Form.Item name="description" label="课程描述">
           <Input.TextArea rows={4} placeholder="可选" />
         </Form.Item>
+        <CourseTopicFields />
       </Form>
     </Modal>
   );

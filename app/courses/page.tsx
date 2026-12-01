@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import CourseCatalog, { type CourseCatalogItem } from '@/components/courses/CourseCatalog';
-import { getPublishedCoursesWithStats } from '@/lib/courses/getPublishedCoursesWithStats';
+import CourseCatalog from '@/components/courses/CourseCatalog';
+import { getPublishedCoursesWithStats, type PublishedCourseWithStats } from '@/lib/courses/getPublishedCoursesWithStats';
 
 export const metadata: Metadata = {
   title: 'Web3学习课程 - Agent学习路线与 CEX 项目实战',
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export const revalidate = 60;
 
 export default async function CoursesPage() {
-  let courses: CourseCatalogItem[] = [];
+  let courses: PublishedCourseWithStats[] = [];
 
   try {
     courses = await getPublishedCoursesWithStats();
