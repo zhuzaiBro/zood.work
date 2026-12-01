@@ -4,6 +4,7 @@ import Skeleton from '@/components/ui/Skeleton'
 import { LoadingFrame, TextLines } from '@/components/ui/LoadingLayout'
 import PostCard from '@/components/PostCard'
 import Link from 'next/link'
+import CareerDirections from '@/components/CareerDirections'
 import TronHeroSection from '@/components/TronHeroSection'
 import { homeDescription, siteShareTitle } from '@/lib/site-positioning'
 import type { Metadata } from 'next'
@@ -23,6 +24,7 @@ export default function Home() {
   return (
     <div className="-mt-20 bg-[#02050b]">
       <TronHeroSection />
+      <CareerDirections />
       <div className="relative border-t border-[#101d38] bg-[linear-gradient(180deg,rgba(2,5,11,0.98),rgba(4,9,20,0.98))]">
         <div className="container mx-auto px-4 py-14 lg:py-16">
           <div className="mb-8 flex items-end justify-between gap-4">

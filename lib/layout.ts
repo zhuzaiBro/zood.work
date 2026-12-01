@@ -10,6 +10,7 @@ export function isLightContentPage(pathname: string | null | undefined) {
   return (
     path.startsWith('/posts') ||
     path.startsWith('/examples/') ||
+    path.startsWith('/directions/') ||
     path === '/jobs' || path.startsWith('/jobs/') ||
     path === '/forgot-password' || path === '/reset-password' ||
     path.startsWith('/interview') ||

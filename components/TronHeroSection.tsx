@@ -663,10 +663,10 @@ export default function TronHeroSection() {
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
-                href="/courses"
+                href="#career-directions"
                 className="inline-flex items-center rounded-full bg-[linear-gradient(135deg,#5f82ff,#8fe7ff)] px-7 py-3 text-sm font-semibold text-[#04101f] shadow-[0_20px_45px_rgba(86,145,255,0.28)] transition-transform duration-200 hover:-translate-y-0.5"
               >
-                浏览实战课程
+                了解三个方向
               </Link>
               <Link
                 href="/jobs"
