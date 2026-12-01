@@ -9,6 +9,7 @@ export function isLightContentPage(pathname: string | null | undefined) {
   const path = normalizeSitePathname(pathname)
   return (
     path.startsWith('/posts') ||
+    path.startsWith('/examples/') ||
     path === '/jobs' || path.startsWith('/jobs/') ||
     path === '/forgot-password' || path === '/reset-password' ||
     path.startsWith('/interview') ||
