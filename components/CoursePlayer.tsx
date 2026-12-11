@@ -2,7 +2,19 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import {
+  CodeOutlined,
+  DownOutlined,
+  LeftOutlined,
+  LockOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  PaperClipOutlined,
+  PlayCircleFilled,
+  ReadOutlined,
+  RightOutlined,
+} from "@ant-design/icons";
+import styles from "@/app/learn/player.module.css";
 import Hls from "hls.js";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -54,6 +66,7 @@ interface CourseDetail {
   title: string;
   description?: string | null;
   coverImageUrl?: string | null;
+  tags?: string[];
   price: number;
   isFree: boolean;
   hasAccess: boolean;
@@ -106,6 +119,9 @@ const formatLessonDuration = (seconds: number | null): string | undefined => {
 
   return `${minutes}:${secs.toString().padStart(2, "0")}`;
 };
+
+const lessonDuration = (lesson: Lesson) =>
+  lesson.duration || formatLessonDuration(lesson.durationSeconds ?? null);
 
 const mapCourseRow = (course: CourseRow): CourseDetail => ({
   id: course.id,
@@ -190,11 +206,9 @@ export default function CoursePlayer({
   courseId,
   courseTitle,
 }: CoursePlayerProps) {
-  const router = useRouter();
   const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [activeTab, setActiveTab] = useState("catalog");
   const [selectedChapter, setSelectedChapter] = useState<string>("all");
-  const [isChapterMenuOpen, setIsChapterMenuOpen] = useState(false);
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
     new Set()
   );
@@ -216,18 +230,14 @@ export default function CoursePlayer({
   // 视频播放器相关状态
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerAnchorRef = useRef<HTMLDivElement>(null);
-  const streamContainerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [isMiniPlayer, setIsMiniPlayer] = useState(false);
   const [miniPlayerDismissed, setMiniPlayerDismissed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [playbackRate, setPlaybackRate] = useState(1);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showControls, setShowControls] = useState(true);
   const [playerStatus, setPlayerStatus] = useState("");
   const [isVideoReady, setIsVideoReady] = useState(false);
-  const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const appliedCourseLoadRef = useRef<CourseLoadState | null>(null);
   const courseRequestRef = useRef<{
@@ -241,8 +251,6 @@ export default function CoursePlayer({
   const tabs = [
     { id: "catalog", label: "课程目录" },
     { id: "details", label: "课程详情" },
-    { id: "homework", label: "随堂作业" },
-    { id: "faq", label: "常见问题" },
   ];
 
   const isPaidCourse = Boolean(course && !course.isFree);
@@ -345,7 +353,6 @@ export default function CoursePlayer({
 
   const handleChapterFilterChange = (chapterId: string) => {
     setSelectedChapter(chapterId);
-    setIsChapterMenuOpen(false);
     if (chapterId !== "all") {
       setExpandedChapters(new Set([chapterId]));
     }
@@ -366,6 +373,7 @@ export default function CoursePlayer({
   const expandChapterForLesson = (chapterList: Chapter[], lessonId: string) => {
     const chapterId = findChapterIdByLessonId(chapterList, lessonId) ?? chapterList[0]?.id;
     if (chapterId) {
+      setSelectedChapter((filter) => filter === "all" ? filter : chapterId);
       setExpandedChapters(new Set([chapterId]));
     }
   };
@@ -489,6 +497,12 @@ export default function CoursePlayer({
   };
 
   const handleLessonClick = async (lesson: Lesson) => {
+    const stage = stageRef.current;
+    if (stage && stage.getBoundingClientRect().top < 80) {
+      stage.scrollIntoView({ block: "start" });
+    }
+    if (lesson.id === currentLesson?.id && !lesson.isLocked) return;
+
     const needsVideoLogin =
       Boolean(lesson.hasVideo) &&
       (!isAuthenticated || lesson.accessReason === "login");
@@ -509,7 +523,6 @@ export default function CoursePlayer({
       setCurrentLesson(lesson);
       setIsPlaying(false);
       setIsVideoReady(false);
-      setCurrentTime(0);
       setDuration(0);
       setPlayerStatus("登录后即可观看当前课程视频");
       expandChapterForLesson(chapters, lesson.id);
@@ -526,7 +539,6 @@ export default function CoursePlayer({
       setCurrentLesson(lesson);
       setIsPlaying(false);
       setIsVideoReady(false);
-      setCurrentTime(0);
       setDuration(0);
       setPlayerStatus("当前课时需要先开通课程权限");
       expandChapterForLesson(chapters, lesson.id);
@@ -567,7 +579,6 @@ export default function CoursePlayer({
       // 重置播放状态
       setIsPlaying(false);
       setIsVideoReady(false);
-      setCurrentTime(0);
       setDuration(0);
     } else if (shouldShowPurchaseButton) {
       setCurrentLesson(lesson);
@@ -578,7 +589,6 @@ export default function CoursePlayer({
       setCurrentLesson(lesson);
       setIsPlaying(false);
       setIsVideoReady(false);
-      setCurrentTime(0);
       setDuration(0);
       setPlayerStatus("当前课时需要先开通课程权限");
     }
@@ -833,53 +843,6 @@ export default function CoursePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, isAuthenticated, isAuthLoading]);
 
-  // // 全屏切换
-  // const toggleFullscreen = () => {
-  //   const container = streamContainerRef.current;
-  //   if (!container) return;
-
-  //   if (!isFullscreen) {
-  //     if (container.requestFullscreen) {
-  //       container.requestFullscreen();
-  //     } else if ((container as any).webkitRequestFullscreen) {
-  //       (container as any).webkitRequestFullscreen();
-  //     } else if ((container as any).mozRequestFullScreen) {
-  //       (container as any).mozRequestFullScreen();
-  //     } else if ((container as any).msRequestFullscreen) {
-  //       (container as any).msRequestFullscreen();
-  //     }
-  //   } else {
-  //     if (document.exitFullscreen) {
-  //       document.exitFullscreen();
-  //     } else if ((document as any).webkitExitFullscreen) {
-  //       (document as any).webkitExitFullscreen();
-  //     } else if ((document as any).mozCancelFullScreen) {
-  //       (document as any).mozCancelFullScreen();
-  //     } else if ((document as any).msExitFullscreen) {
-  //       (document as any).msExitFullscreen();
-  //     }
-  //   }
-  // };
-
-  // // 监听全屏状态变化
-  // useEffect(() => {
-  //   const handleFullscreenChange = () => {
-  //     setIsFullscreen(!!document.fullscreenElement);
-  //   };
-
-  //   document.addEventListener("fullscreenchange", handleFullscreenChange);
-  //   document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
-  //   document.addEventListener("mozfullscreenchange", handleFullscreenChange);
-  //   document.addEventListener("MSFullscreenChange", handleFullscreenChange);
-
-  //   return () => {
-  //     document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  //     document.removeEventListener("webkitfullscreenchange", handleFullscreenChange);
-  //     document.removeEventListener("mozfullscreenchange", handleFullscreenChange);
-  //     document.removeEventListener("MSFullscreenChange", handleFullscreenChange);
-  //   };
-  // }, []);
-
   const saveLessonProgress = async (
     lesson: Lesson,
     currentSeconds: number,
@@ -967,7 +930,6 @@ export default function CoursePlayer({
 
       if (resumeSeconds > 5 && (!safeDuration || resumeSeconds < safeDuration - 5)) {
         video.currentTime = resumeSeconds;
-        setCurrentTime(resumeSeconds);
         setPlayerStatus(`已恢复到 ${formatTime(resumeSeconds)}`);
         window.setTimeout(() => {
           if (!cancelled) setPlayerStatus("");
@@ -1010,7 +972,6 @@ export default function CoursePlayer({
 
     const updateTime = () => {
       const nextTime = video.currentTime;
-      setCurrentTime(nextTime);
 
       if (!video.paused && !video.ended) {
         const now = Date.now();
@@ -1108,7 +1069,7 @@ export default function CoursePlayer({
         if (video.canPlayType("application/vnd.apple.mpegurl")) {
           video.src = playUrl;
           setIsVideoReady(true);
-          setPlayerStatus("已就绪，请点击播放");
+          setPlayerStatus("");
           return;
         }
 
@@ -1124,7 +1085,7 @@ export default function CoursePlayer({
 
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           setIsVideoReady(true);
-          setPlayerStatus("已就绪，请点击播放");
+          setPlayerStatus("");
         });
 
         hls.on(Hls.Events.FRAG_LOADED, (_event, data) => {
@@ -1189,39 +1150,10 @@ export default function CoursePlayer({
     isAuthLoading,
   ]);
 
-  // 快进/快退
-  const skipTime = (seconds: number) => {
-    const video = videoRef.current;
-    if (video) {
-      video.currentTime = Math.max(
-        0,
-        Math.min(video.currentTime + seconds, video.duration)
-      );
-    }
-  };
-
-  // 跳转到指定时间
-  const seekTo = (time: number) => {
-    const video = videoRef.current;
-    if (video) {
-      video.currentTime = time;
-    }
-  };
-
-  // 设置播放速度
-  const changePlaybackRate = (rate: number) => {
-    const video = videoRef.current;
-    if (video) {
-      video.playbackRate = rate;
-      setPlaybackRate(rate);
-    }
-  };
-
   const handleStartPlayback = async () => {
     const video = videoRef.current;
     if (!video || !currentLesson?.hasVideo || !isVideoReady) return;
 
-    setShowControls(true);
     setPlayerStatus("");
     try {
       await video.play();
@@ -1229,25 +1161,6 @@ export default function CoursePlayer({
       setPlayerStatus("播放失败，请再点一次");
     }
   };
-
-  // 控制栏自动隐藏
-  useEffect(() => {
-    if (showControls) {
-      if (controlsTimeoutRef.current) {
-        clearTimeout(controlsTimeoutRef.current);
-      }
-      controlsTimeoutRef.current = setTimeout(() => {
-        if (isPlaying) {
-          setShowControls(false);
-        }
-      }, 3000);
-    }
-    return () => {
-      if (controlsTimeoutRef.current) {
-        clearTimeout(controlsTimeoutRef.current);
-      }
-    };
-  }, [showControls, isPlaying]);
 
   useEffect(() => {
     if (learningWorkspaceTabs.length === 0) return;
@@ -1257,19 +1170,15 @@ export default function CoursePlayer({
     }
   }, [learningWorkspaceTab, learningWorkspaceTabs]);
 
-  const canUseFloatingPlayer =
+  const canShowPlayer =
     Boolean(currentLesson) &&
     !isCurrentDocumentOnly &&
     !requiresLoginToWatch &&
     currentLesson?.accessReason !== "purchase";
 
-  const showFloatingPlayer =
-    canUseFloatingPlayer && isMiniPlayer && !miniPlayerDismissed;
-  const showMiniPlayer = showFloatingPlayer && Boolean(currentLesson?.hasVideo);
-  const showFloatingLessonShortcut =
-    showFloatingPlayer && !currentLesson?.hasVideo;
-  const miniPlayerClassName =
-    "sticky bottom-24 z-30 ml-auto mt-4 w-[min(420px,100%)] rounded-2xl shadow-[0_24px_80px_rgba(15,23,42,0.42)] ring-1 ring-white/10 animate-in fade-in slide-in-from-bottom-4 duration-300";
+  const showFloatingPlayer = canShowPlayer && isMiniPlayer && !miniPlayerDismissed;
+  const showMiniPlayer = showFloatingPlayer && currentLesson?.hasVideo && isVideoReady;
+  const showFloatingLessonShortcut = showFloatingPlayer && !currentLesson?.hasVideo;
 
   useEffect(() => {
     setIsMiniPlayer(false);
@@ -1278,53 +1187,28 @@ export default function CoursePlayer({
 
   useEffect(() => {
     const anchor = playerAnchorRef.current;
-    if (!anchor || !canUseFloatingPlayer) {
-      setIsMiniPlayer(false);
-      return;
-    }
+    if (!anchor || !canShowPlayer) return;
 
-    const floatingTriggerOffset = 140;
-    const updateFloatingState = () => {
-      const rect = anchor.getBoundingClientRect();
-      if (window.scrollY > 120 && rect.top <= floatingTriggerOffset) {
-        setIsMiniPlayer(true);
-        return;
-      }
-
-      if (rect.top > floatingTriggerOffset) {
-        setIsMiniPlayer(false);
-        setMiniPlayerDismissed(false);
-      }
-    };
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          updateFloatingState();
-        } else {
-          const hasScrolledPastPlayer =
-            window.scrollY > 120 &&
-            entry.boundingClientRect.top <= floatingTriggerOffset;
-          setIsMiniPlayer(hasScrolledPastPlayer);
-        }
-      },
-      {
-        threshold: 0,
-        rootMargin: "-88px 0px 0px 0px",
-      },
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      const passed = entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 80);
+      setIsMiniPlayer((visible) => passed && (visible || isPlaying || !currentLesson?.hasVideo));
+      if (!passed) setMiniPlayerDismissed(false);
+    }, { rootMargin: "-80px 0px 0px" });
 
     observer.observe(anchor);
-    updateFloatingState();
-    window.addEventListener("scroll", updateFloatingState, { passive: true });
-    window.addEventListener("resize", updateFloatingState);
+    return () => observer.disconnect();
+  }, [canShowPlayer, currentLesson?.id, currentLesson?.hasVideo, isPlaying]);
 
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("scroll", updateFloatingState);
-      window.removeEventListener("resize", updateFloatingState);
-    };
-  }, [canUseFloatingPlayer, currentLesson?.id]);
+  // 只滚动目录，避免切课时把视频推到视口外。
+  useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!list || !active) return;
+    const top = active.offsetTop;
+    if (top < list.scrollTop || top + active.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = top - (list.clientHeight - active.offsetHeight) / 2;
+    }
+  }, [activeTab, currentLesson?.id, isSidebarCollapsed, selectedChapter]);
 
   const scrollToMainPlayer = () => {
     setMiniPlayerDismissed(false);
@@ -1337,6 +1221,7 @@ export default function CoursePlayer({
       ? chapters
       : chapters.filter((ch) => ch.id === selectedChapter);
   const filteredLessons = flattenLessons(filteredChapters);
+  const lessonOffset = allLessons.indexOf(filteredLessons[0]);
   const currentChapterId = currentLesson
     ? findChapterIdByLessonId(chapters, currentLesson.id)
     : null;
@@ -1355,25 +1240,9 @@ export default function CoursePlayer({
       ? allLessons[currentLessonIndex + 1]
       : null;
   const totalLessonCount = allLessons.length;
-  const selectedChapterMeta =
-    selectedChapter === "all"
-      ? {
-          eyebrow: "全部章节",
-          title: "浏览完整课程目录",
-          count: totalLessonCount,
-          isCurrent: false,
-        }
-      : (() => {
-          const chapterIndex = chapters.findIndex((chapter) => chapter.id === selectedChapter);
-          const chapter = chapterIndex >= 0 ? chapters[chapterIndex] : null;
-
-          return {
-            eyebrow: chapterIndex >= 0 ? `CH ${String(chapterIndex + 1).padStart(2, "0")}` : "章节",
-            title: chapter?.title ?? "选择章节",
-            count: chapter?.lessons.length ?? 0,
-            isCurrent: currentChapterId === selectedChapter,
-          };
-        })();
+  const currentDuration = currentLesson && lessonDuration(currentLesson);
+  const description = currentLesson?.description?.trim();
+  const hasDescription = description && description !== currentLesson?.title.trim();
 
   if (isLoading) {
     return <CoursePlayerLoading />;
@@ -1396,909 +1265,423 @@ export default function CoursePlayer({
   }
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#f7fbff_0%,#eef5fb_44%,#f8fafc_100%)]">
-      <div className="sticky top-[var(--site-header-height)] z-40 border-b border-white/70 bg-white/78 shadow-[0_12px_40px_rgba(15,23,42,0.06)] backdrop-blur-xl">
-        <div className="mx-auto max-w-[1680px] px-4 pb-4 pt-5 sm:px-6 xl:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Link
-              href="/courses"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-600 ring-1 ring-slate-200 transition-colors hover:bg-white hover:text-slate-950"
-              aria-label="返回课程列表"
-              title="返回课程列表"
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </Link>
-
-            <div className="min-w-0 flex-1">
-              {course && (
-                <>
-                  <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-500">
-                    Zood Learning
-                  </p>
-                  <h1 className="mt-0.5 truncate text-base font-black text-slate-950 sm:text-lg">
-                    {course.title}
-                  </h1>
-                </>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
-              {currentLessonPosition && (
-                <span className="hidden rounded-full bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 ring-1 ring-slate-200 sm:inline-flex">
-                  {currentLessonPosition}/{totalLessonCount}
-                </span>
-              )}
-              {!isAuthenticated && (
-                <Link
-                  href={loginHref}
-                  className="rounded-full bg-gray-950 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-gray-800"
-                >
-                  登录后看视频
-                </Link>
-              )}
-              {isPaidCourse && hasCourseAccess && (
-                <span className="rounded-full bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                  {accessBadgeText}
-                </span>
-              )}
-              {course?.isFree && (
-                <span className="rounded-full bg-green-50 px-4 py-2 text-sm font-semibold text-green-700 ring-1 ring-green-200">
-                  免费课程
-                </span>
-              )}
-              {shouldShowPurchaseButton && (
-                <button
-                  type="button"
-                  onClick={handleOpenPurchaseModal}
-                  className="rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
-                >
-                  立即购买{coursePrice > 0 ? ` ¥${coursePrice}` : ""}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+    <div className={`${styles.page} ${isSidebarCollapsed ? styles.collapsed : ""}`}>
+      <div className={styles.toolbar}>
+        <Link
+          href="/courses"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 text-sm text-slate-600 transition hover:text-blue-700"
+          aria-label="返回课程列表"
+        >
+          <LeftOutlined className="text-xs" />
+          <span className="hidden sm:inline">课程列表</span>
+        </Link>
+        <span aria-hidden className="hidden text-slate-300 sm:block">/</span>
+        <h1 className="min-w-0 flex-1 truncate text-base font-bold sm:text-lg" title={course?.title}>
+          {course?.title}
+        </h1>
+        {isCurrentDocumentOnly && (
+          <a href="#course-catalog" className="shrink-0 py-2 text-sm font-medium text-blue-700 lg:hidden">
+            目录
+          </a>
+        )}
+        {!isAuthenticated && !requiresLoginToWatch && (
+          <Link
+            href={loginHref}
+            className="hidden rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:block"
+          >
+            登录后看视频
+          </Link>
+        )}
+        {(course?.isFree || (isPaidCourse && hasCourseAccess)) && (
+          <span className="shrink-0 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
+            {course?.isFree ? "免费课程" : accessBadgeText}
+          </span>
+        )}
+        {shouldShowPurchaseButton && (
+          <button
+            type="button"
+            onClick={handleOpenPurchaseModal}
+            className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            立即购买{coursePrice > 0 ? ` ¥${coursePrice}` : ""}
+          </button>
+        )}
       </div>
 
-      <div className="mx-auto max-w-[1720px] px-4 py-6 sm:px-6 xl:px-8 xl:py-8">
-        <div
-          className={`grid gap-4 xl:gap-6 ${
-            isSidebarCollapsed
-              ? "xl:grid-cols-[72px_minmax(0,1fr)]"
-              : "xl:grid-cols-[340px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]"
-          }`}
-        >
-          {/* 左侧：课程目录 */}
-          <div className="w-full xl:sticky xl:top-[calc(var(--site-header-height)+88px)] xl:self-start">
-            {/* 标签页 */}
-            <div className="flex flex-col overflow-hidden rounded-[30px] border border-white/80 bg-white/[0.92] shadow-[0_24px_70px_rgba(15,23,42,0.08)] ring-1 ring-slate-200/70 xl:max-h-[calc(100vh-var(--site-header-height)-120px)]">
-              <div className="shrink-0 flex items-center justify-between border-b border-slate-200/80 bg-white px-4 py-3">
-                {!isSidebarCollapsed ? (
-                  <div className="grid flex-1 grid-cols-2 overflow-hidden rounded-2xl bg-slate-100 p-1">
-                    {tabs.map((tab) => (
-                      <button
-                        key={tab.id}
-                        onClick={() => {
-                          setActiveTab(tab.id);
-                          setIsChapterMenuOpen(false);
-                        }}
-                        className={`rounded-xl px-3 py-2.5 text-sm font-semibold transition ${
-                          activeTab === tab.id
-                            ? "bg-white text-slate-950 shadow-sm"
-                            : "text-slate-500 hover:text-slate-900"
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white text-slate-500 ring-1 ring-slate-200">
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h7" />
-                    </svg>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSidebarCollapsed((value) => !value);
-                    setIsChapterMenuOpen(false);
-                  }}
-                  className="ml-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 ring-1 ring-slate-200 transition hover:bg-white hover:text-slate-900"
-                  aria-label={isSidebarCollapsed ? "展开学习栏" : "最小化学习栏"}
-                  title={isSidebarCollapsed ? "展开学习栏" : "最小化学习栏"}
+      <div className={styles.layout}>
+        <div ref={stageRef} className={styles.stage}>
+          {!currentLesson ? (
+            <div className="flex aspect-video items-center justify-center rounded-xl bg-slate-100 text-sm text-slate-600">
+              请从课程目录选择课时
+            </div>
+          ) : isCurrentDocumentOnly ? (
+            <LessonDocumentViewer
+              chapters={documentChapters}
+              activeLessonId={currentLesson.id}
+              onSelectLesson={selectLessonById}
+              blocked={currentLesson.accessReason === "purchase"}
+              blockTitle="当前课时需要先开通课程权限"
+              blockDescription="开通课程后即可阅读完整文档内容。"
+              loginHref={loginHref}
+              onPurchase={handleOpenPurchaseModal}
+              showPurchaseButton={shouldShowPurchaseButton}
+            />
+          ) : (
+            <div className="rounded-[14px] bg-white shadow-sm ring-1 ring-slate-200">
+              <div ref={playerAnchorRef} className="relative aspect-video w-full">
+                <div
+                  className={`aspect-video overflow-hidden bg-slate-950 ${
+                    showMiniPlayer
+                      ? "fixed bottom-24 right-3 z-30 w-[min(22rem,calc(100vw-1.5rem))] rounded-xl shadow-2xl sm:right-6"
+                      : "relative w-full rounded-t-[14px]"
+                  }`}
                 >
-                  <svg
-                    className={`h-5 w-5 transition-transform ${isSidebarCollapsed ? "rotate-180" : ""}`}
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                  </svg>
-                </button>
-              </div>
-
-              {/* 章节筛选 */}
-              {!isSidebarCollapsed && activeTab === "catalog" && (
-                <div className="shrink-0 border-b border-slate-200/80 bg-white px-4 py-4">
-                  <div className="mb-3 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-950">课程章节</p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {chapters.length} 个章节 / {totalLessonCount} 节课
-                      </p>
-                    </div>
-                  </div>
-                  <div className="relative">
-                    <button
-                      type="button"
-                      onClick={() => setIsChapterMenuOpen((value) => !value)}
-                      className={`flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left shadow-sm transition ${
-                        isChapterMenuOpen
-                          ? "border-sky-300 bg-white ring-4 ring-sky-100"
-                          : "border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-white"
-                      }`}
-                      aria-haspopup="listbox"
-                      aria-expanded={isChapterMenuOpen}
-                    >
-                      <span className="min-w-0">
-                        <span className="block text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">
-                          {selectedChapterMeta.eyebrow}
-                          {selectedChapterMeta.isCurrent ? " / 正在学习" : ""}
-                        </span>
-                        <span className="mt-1 line-clamp-1 block text-sm font-bold text-slate-950">
-                          {selectedChapterMeta.title}
-                        </span>
-                        <span className="mt-1 block text-xs font-medium text-slate-500">
-                          {selectedChapterMeta.count} 节课
-                        </span>
-                      </span>
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-slate-500 ring-1 ring-slate-200">
-                        <svg
-                          className={`h-4 w-4 transition-transform ${isChapterMenuOpen ? "rotate-180" : ""}`}
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </span>
-                    </button>
-
-                    {isChapterMenuOpen && (
-                      <div
-                        className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.14)]"
-                        role="listbox"
-                      >
+                  {showMiniPlayer && (
+                    <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 to-transparent px-2.5 pb-6 pt-2">
+                      <span className="min-w-0 flex-1 truncate text-xs text-white">{currentLesson.title}</span>
+                      <div className="flex shrink-0 items-center gap-1">
                         <button
                           type="button"
-                          onClick={() => handleChapterFilterChange("all")}
-                          className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
-                            selectedChapter === "all"
-                              ? "bg-slate-950 text-white"
-                              : "text-slate-700 hover:bg-slate-50"
-                          }`}
-                          role="option"
-                          aria-selected={selectedChapter === "all"}
+                          onClick={scrollToMainPlayer}
+                          className="rounded-md bg-white/15 px-2 py-1 text-[11px] font-medium text-white backdrop-blur transition hover:bg-white/25"
+                          title="回到播放器"
                         >
-                          <span>
-                            <span className={`block text-xs font-black ${selectedChapter === "all" ? "text-slate-300" : "text-slate-400"}`}>
-                              ALL
-                            </span>
-                            <span className="mt-1 block text-sm font-bold">全部章节</span>
-                          </span>
-                          <span className={`text-xs font-semibold ${selectedChapter === "all" ? "text-slate-300" : "text-slate-500"}`}>
-                            {totalLessonCount} 节课
-                          </span>
+                          回到播放器
                         </button>
-
-                        <div className="max-h-72 overflow-y-auto border-t border-slate-100">
-                          {chapters.map((chapter, index) => {
-                            const isSelected = selectedChapter === chapter.id;
-                            const isCurrent = currentChapterId === chapter.id;
-
-                            return (
-                              <button
-                                key={chapter.id}
-                                type="button"
-                                onClick={() => handleChapterFilterChange(chapter.id)}
-                                className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${
-                                  isSelected
-                                    ? "bg-sky-50 text-sky-700"
-                                    : "text-slate-700 hover:bg-slate-50"
-                                }`}
-                                role="option"
-                                aria-selected={isSelected}
-                              >
-                                <span className="min-w-0">
-                                  <span className="block text-xs font-black text-slate-400">
-                                    CH {String(index + 1).padStart(2, "0")}
-                                    {isCurrent ? " / 正在学习" : ""}
-                                  </span>
-                                  <span className="mt-1 line-clamp-1 block text-sm font-bold">
-                                    {chapter.title}
-                                  </span>
-                                </span>
-                                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">
-                                  {chapter.lessons.length} 节课
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* 章节列表 */}
-              {!isSidebarCollapsed && activeTab === "catalog" && (
-                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain xl:max-h-none [scrollbar-color:#94a3b8_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-track]:bg-transparent">
-                  {filteredChapters.map((chapter) => (
-                    <div
-                      key={chapter.id}
-                      className="border-b border-slate-100 last:border-b-0"
-                    >
-                      <button
-                        onClick={() => toggleChapter(chapter.id)}
-                        className={`group flex w-full items-center justify-between gap-3 px-5 py-4 transition-colors ${
-                          currentChapterId === chapter.id
-                            ? "bg-blue-50/70"
-                            : "hover:bg-slate-50"
-                        }`}
-                      >
-                        <span className="min-w-0 flex-1 text-left">
-                          <span className="line-clamp-2 text-sm font-semibold text-slate-900">
-                            {chapter.title}
-                          </span>
-                          <span className="mt-1 block text-xs text-slate-500">
-                            {chapter.lessons.length} 节课
-                            {currentChapterId === chapter.id ? " / 正在学习" : ""}
-                          </span>
-                        </span>
-                        <svg
-                          className={`h-4 w-4 flex-shrink-0 text-slate-400 transition-transform group-hover:text-slate-600 ${
-                            expandedChapters.has(chapter.id) ? "rotate-180" : ""
-                          }`}
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
+                        <button
+                          type="button"
+                          onClick={() => setMiniPlayerDismissed(true)}
+                          className="rounded-md bg-white/15 p-1 text-white backdrop-blur transition hover:bg-white/25"
+                          aria-label="关闭小窗"
+                          title="关闭小窗"
                         >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M19 9l-7 7-7-7"
-                          />
-                        </svg>
-                      </button>
-
-                      {expandedChapters.has(chapter.id) && (
-                        <div className="bg-slate-50/70">
-                          {chapter.lessons.map((lesson, index) => (
-                            <button
-                              key={lesson.id}
-                              onClick={() => void handleLessonClick(lesson)}
-                              className={`w-full border-b border-slate-100 px-5 py-4 text-left text-sm transition-colors last:border-b-0 ${
-                                currentLesson?.id === lesson.id
-                                  ? "border-l-4 border-blue-600 bg-blue-50/80 text-blue-700"
-                                  : lesson.hasVideo && lesson.accessReason === "login"
-                                  ? "text-amber-700 hover:bg-amber-50"
-                                  : lesson.hasVideo && lesson.isLocked
-                                  ? "text-gray-500 hover:bg-slate-100"
-                                  : "text-gray-700 hover:bg-white"
-                              }`}
-                            >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-start gap-3">
-                                    <span className="mt-0.5 text-xs font-bold text-slate-400">
-                                      {String(index + 1).padStart(2, "0")}
-                                    </span>
-                                    <span className="line-clamp-2 leading-6">{lesson.title}</span>
-                                  </div>
-                                  {lesson.duration && (
-                                    <div className="mt-2 pl-7 text-xs text-gray-500">
-                                      {lesson.duration}
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="flex flex-shrink-0 flex-wrap justify-end gap-2">
-                                  {isDocumentOnlyLesson(lesson) ? (
-                                    <span className="whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                                      文档
-                                    </span>
-                                  ) : (
-                                    <>
-                                      {lesson.isFree && (
-                                        <span className="whitespace-nowrap rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                                          免费试听
-                                        </span>
-                                      )}
-                                      {lesson.coursewareUrl && (
-                                        <span className="whitespace-nowrap rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-700">
-                                          课件
-                                        </span>
-                                      )}
-                                      {lesson.contentMarkdown?.includes("```") && (
-                                        <span className="whitespace-nowrap rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700">
-                                          代码
-                                        </span>
-                                      )}
-                                    </>
-                                  )}
-                                  {lesson.hasVideo && lesson.accessReason === "login" && (
-                                    <span className="whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">
-                                      视频需登录
-                                    </span>
-                                  )}
-                                  {lesson.hasVideo && lesson.isLocked && lesson.accessReason !== "login" && (
-                                    <svg
-                                      className="w-4 h-4 text-gray-400"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      viewBox="0 0 24 24"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-                                      />
-                                    </svg>
-                                  )}
-                                </div>
-                              </div>
-                            </button>
-                          ))}
-                        </div>
+                          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <video
+                    ref={videoRef}
+                    className="h-full w-full bg-black object-contain"
+                    aria-label={currentLesson.title}
+                    controls={canShowPlayer && currentLesson.hasVideo}
+                    playsInline
+                    preload="metadata"
+                  />
+                  {playerStatus && canShowPlayer && (
+                    <div role="status" className="pointer-events-none absolute left-3 top-3 rounded-md bg-black/70 px-3 py-1.5 text-xs text-white">
+                      {playerStatus}
+                    </div>
+                  )}
+                  {canShowPlayer && currentLesson.hasVideo && isVideoReady && !isPlaying && (
+                    <button
+                      type="button"
+                      onClick={handleStartPlayback}
+                      className="absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-blue-600 shadow-lg transition hover:scale-105 hover:bg-white focus-visible:outline-blue-400 sm:size-14"
+                      aria-label="播放当前视频"
+                    >
+                      <svg className="ml-1 size-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
+                        <path d="M6 4.5a1 1 0 0 1 1.5-.87l13 7.5a1 1 0 0 1 0 1.74l-13 7.5A1 1 0 0 1 6 19.5z" />
+                      </svg>
+                    </button>
+                  )}
+                  {(requiresLoginToWatch || currentLesson.accessReason === "purchase") && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950 px-4 text-center text-white">
+                      <LockOutlined className="text-2xl text-slate-400" />
+                      <p className="font-semibold sm:text-lg">
+                        {requiresLoginToWatch ? "登录后即可观看视频课程" : "开通课程后即可观看本节视频"}
+                      </p>
+                      {shouldShowPurchaseButton && !requiresLoginToWatch ? (
+                        <button
+                          type="button"
+                          onClick={handleOpenPurchaseModal}
+                          className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold hover:bg-blue-500"
+                        >
+                          立即购买{coursePrice > 0 ? ` ¥${coursePrice}` : ""}
+                        </button>
+                      ) : (
+                        <Link href={loginHref} className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold hover:bg-blue-500">
+                          {requiresLoginToWatch ? "去登录" : "登录后开通"}
+                        </Link>
                       )}
                     </div>
+                  )}
+                  {!currentLesson.hasVideo && !currentLesson.accessReason && (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950 text-center text-white">
+                      <ReadOutlined className="text-2xl text-slate-400" />
+                      <p className="font-medium">当前课时暂无视频</p>
+                      {learningWorkspaceTabs.length > 0 && (
+                        <p className="text-sm text-slate-300">请查看下方的学习资料</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className={styles.caption}>
+                <div className="min-w-0 flex-1">
+                  <h2 className="line-clamp-2 break-words text-base font-bold leading-6 sm:text-lg" title={currentLesson.title}>
+                    {currentLesson.title}
+                  </h2>
+                  <div className="mt-1 flex items-center gap-2 text-xs tabular-nums text-slate-500">
+                    {currentLessonPosition && (
+                      <span className="shrink-0">第 {currentLessonPosition} / {totalLessonCount} 节</span>
+                    )}
+                    {currentChapter && <span className="truncate">{currentChapter.title}</span>}
+                    {currentDuration && <span className="shrink-0">{currentDuration}</span>}
+                    {currentLesson.isFree && isPaidCourse && <span className="shrink-0 text-emerald-700">免费试听</span>}
+                  </div>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => previousLesson && void handleLessonClick(previousLesson)}
+                    disabled={!previousLesson}
+                    aria-label="上一节"
+                    title={previousLesson?.title}
+                    className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3"
+                  >
+                    <LeftOutlined className="text-xs" />
+                    <span className={styles.stepLabel}>上一节</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nextLesson && void handleLessonClick(nextLesson)}
+                    disabled={!nextLesson}
+                    aria-label="下一节"
+                    title={nextLesson?.title}
+                    className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg bg-blue-600 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3"
+                  >
+                    <span className={styles.stepLabel}>下一节</span>
+                    <RightOutlined className="text-xs" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+        <aside id="course-catalog" aria-label="课程导航" className={styles.sidebar}>
+          <div className="flex h-12 shrink-0 items-center justify-center border-b border-slate-100 px-2">
+            {!isSidebarCollapsed && (
+              <div className="flex h-full flex-1 gap-5 pl-2">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={activeTab === tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`border-b-2 text-sm font-semibold transition ${
+                      activeTab === tab.id
+                        ? "border-blue-600 text-blue-700"
+                        : "border-transparent text-slate-500 hover:text-slate-900"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setIsSidebarCollapsed((value) => !value)}
+              className={`h-9 items-center justify-center gap-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-700 lg:flex lg:w-9 ${
+                isSidebarCollapsed ? "flex w-full" : "hidden"
+              }`}
+              aria-expanded={!isSidebarCollapsed}
+              aria-label={isSidebarCollapsed ? "展开学习栏" : "收起学习栏"}
+              title={isSidebarCollapsed ? "展开学习栏" : "收起学习栏"}
+            >
+              {isSidebarCollapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              {isSidebarCollapsed && <span className="text-sm lg:hidden">展开课程目录</span>}
+            </button>
+          </div>
+
+          {isSidebarCollapsed ? (
+            <div ref={listRef} className={`${styles.list} grid grid-cols-6 justify-items-center gap-1 p-2 lg:flex lg:flex-col lg:items-center`}>
+              {filteredLessons.map((lesson, index) => (
+                <button
+                  key={lesson.id}
+                  type="button"
+                  onClick={() => void handleLessonClick(lesson)}
+                  aria-current={currentLesson?.id === lesson.id ? "step" : undefined}
+                  aria-label={lesson.title}
+                  title={lesson.title}
+                  className="size-9 shrink-0 rounded-lg text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-100 aria-[current=step]:bg-blue-600 aria-[current=step]:text-white"
+                >
+                  {String(lessonOffset + index + 1).padStart(2, "0")}
+                </button>
+              ))}
+            </div>
+          ) : activeTab === "details" ? (
+            <div className={`${styles.list} space-y-3 p-4 text-sm`}>
+              <h2 className="font-semibold">{course?.title}</h2>
+              <p className="text-xs text-slate-500">{chapters.length} 章 · {totalLessonCount} 节课</p>
+              {course?.description && (
+                <p className="whitespace-pre-line break-words leading-6 text-slate-600">{course.description}</p>
+              )}
+              {course?.tags?.length ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {course.tags.map((tag) => (
+                    <span key={tag} className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-600">{tag}</span>
                   ))}
                 </div>
-              )}
-
-              {isSidebarCollapsed && (
-                <div className="flex max-h-[calc(100vh-260px)] flex-col items-center gap-3 overflow-y-auto px-3 py-4">
-                  {filteredLessons.map((lesson, index) => {
-                      const isActive = currentLesson?.id === lesson.id;
+              ) : null}
+            </div>
+          ) : (
+            <>
+              <div className="flex shrink-0 items-center justify-between gap-2 px-4 py-2.5">
+                <div className="relative min-w-0">
+                  <select
+                    value={selectedChapter}
+                    onChange={(event) => handleChapterFilterChange(event.target.value)}
+                    aria-label="筛选章节"
+                    className="h-8 w-full cursor-pointer appearance-none truncate rounded-md border border-slate-200 bg-white pl-2.5 pr-7 text-xs font-medium text-slate-700 hover:border-blue-300 focus-visible:outline-blue-600"
+                  >
+                    <option value="all">全部章节</option>
+                    {chapters.map((chapter) => (
+                      <option key={chapter.id} value={chapter.id}>{chapter.title}</option>
+                    ))}
+                  </select>
+                  <DownOutlined className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500" />
+                </div>
+                <span className="shrink-0 text-xs text-slate-500">
+                  {filteredChapters.length} 章 · {filteredLessons.length} 节课
+                </span>
+              </div>
+              <div ref={listRef} className={styles.list}>
+                {filteredChapters.map((chapter) => (
+                  <div key={chapter.id} className="border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => toggleChapter(chapter.id)}
+                      aria-expanded={expandedChapters.has(chapter.id)}
+                      className="flex min-h-11 w-full items-center gap-2 bg-slate-50/80 px-4 py-2 text-left hover:bg-slate-100"
+                    >
+                      <span className="line-clamp-2 min-w-0 flex-1 break-words text-sm font-semibold">{chapter.title}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{chapter.lessons.length} 节</span>
+                      <DownOutlined className={`text-[11px] text-slate-500 transition-transform ${expandedChapters.has(chapter.id) ? "rotate-180" : ""}`} />
+                    </button>
+                    {expandedChapters.has(chapter.id) && chapter.lessons.map((lesson, index) => {
+                      const active = currentLesson?.id === lesson.id;
+                      const documentOnly = isDocumentOnlyLesson(lesson);
+                      const number = String(index + 1).padStart(2, "0");
                       return (
                         <button
                           key={lesson.id}
                           type="button"
                           onClick={() => void handleLessonClick(lesson)}
-                          className={`flex h-11 w-11 items-center justify-center rounded-2xl text-xs font-bold transition ${
-                            isActive
-                              ? "bg-blue-600 text-white shadow-sm"
-                              : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900"
-                          }`}
+                          aria-current={active ? "step" : undefined}
                           title={lesson.title}
+                          className={`flex min-h-11 w-full items-center gap-2.5 border-l-[3px] py-2.5 pl-3 pr-4 text-left text-sm transition ${
+                            active
+                              ? "border-blue-600 bg-blue-50 font-medium text-blue-700"
+                              : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-blue-700"
+                          }`}
                         >
-                          {String(index + 1).padStart(2, "0")}
+                          <span className={`w-5 shrink-0 text-center tabular-nums ${active ? "text-base" : "text-xs text-slate-500"}`}>
+                            {active ? (documentOnly ? <ReadOutlined /> : <PlayCircleFilled />) : number}
+                          </span>
+                          <span className="line-clamp-2 min-w-0 flex-1 break-words">
+                            {lesson.title.startsWith(number + ". ") ? lesson.title.slice(number.length + 2) : lesson.title}
+                          </span>
+                          <span className={`flex shrink-0 items-center gap-1.5 text-xs tabular-nums ${active ? "text-blue-600" : "text-slate-500"}`}>
+                            {documentOnly ? "文档" : lessonDuration(lesson)}
+                            {lesson.isFree && isPaidCourse && !documentOnly && <span className="text-emerald-700">试听</span>}
+                            {!documentOnly && lesson.coursewareUrl && <PaperClipOutlined aria-label="课件" />}
+                            {!documentOnly && lesson.contentMarkdown?.includes("```") && <CodeOutlined aria-label="代码" />}
+                            {lesson.hasVideo && (lesson.isLocked || lesson.accessReason === "login") && (
+                              <LockOutlined aria-label={lesson.accessReason === "login" ? "视频需登录" : "需开通课程"} />
+                            )}
+                          </span>
                         </button>
                       );
                     })}
-                </div>
-              )}
-
-              {/* 其他标签页内容 */}
-              {!isSidebarCollapsed && activeTab !== "catalog" && (
-                <div className="p-4 text-gray-600 text-sm">
-                  {activeTab === "details" && (
-                    <div>
-                      <h3 className="font-medium mb-2">课程详情</h3>
-                      <p className="text-gray-500">
-                        这里显示课程的详细介绍、学习目标、适用人群等信息。
-                      </p>
-                    </div>
-                  )}
-                  {activeTab === "homework" && (
-                    <div>
-                      <h3 className="font-medium mb-2">随堂作业</h3>
-                      <p className="text-gray-500">这里显示随堂作业列表。</p>
-                    </div>
-                  )}
-                  {activeTab === "faq" && (
-                    <div>
-                      <h3 className="font-medium mb-2">常见问题</h3>
-                      <p className="text-gray-500">这里显示常见问题解答。</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* 右侧：视频播放器 */}
-          <div className="flex-1 min-w-0">
-            <div className="overflow-hidden rounded-[34px] border border-white/80 bg-white shadow-[0_28px_90px_rgba(15,23,42,0.12)] ring-1 ring-slate-200/70">
-              {currentLesson ? (
-                isCurrentDocumentOnly ? (
-                  <div className="p-0">
-                    <LessonDocumentViewer
-                      chapters={documentChapters}
-                      activeLessonId={currentLesson.id}
-                      onSelectLesson={selectLessonById}
-                      blocked={currentLesson.accessReason === "purchase"}
-                      blockTitle="当前课时需要先开通课程权限"
-                      blockDescription="开通课程后即可阅读完整文档内容。"
-                      loginHref={loginHref}
-                      onPurchase={handleOpenPurchaseModal}
-                      showPurchaseButton={shouldShowPurchaseButton}
-                    />
                   </div>
-                ) : (
-                <div>
-                  <div ref={playerAnchorRef} className="relative w-full">
-                    {showMiniPlayer && (
-                      <div
-                        className="aspect-video w-full bg-slate-950"
-                        aria-hidden
-                      />
-                    )}
-                    <div
-                      ref={streamContainerRef}
-                      className={`aspect-video relative overflow-hidden bg-[linear-gradient(135deg,#020617_0%,#0f172a_52%,#111827_100%)] group shadow-inner ${
-                        showMiniPlayer
-                          ? miniPlayerClassName
-                          : "w-full"
-                      }`}
-                      onMouseMove={() => setShowControls(true)}
-                      onMouseLeave={() => {
-                        if (isPlaying) {
-                          setShowControls(false);
-                        }
-                      }}
-                    >
-                    {showMiniPlayer && (
-                      <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 to-transparent px-2.5 pb-6 pt-2">
-                        <button
-                          type="button"
-                          onClick={scrollToMainPlayer}
-                          className="min-w-0 flex-1 truncate text-left text-xs font-medium text-white/90 transition hover:text-white"
-                          title={currentLesson.title}
-                        >
-                          {currentLesson.title}
-                        </button>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={scrollToMainPlayer}
-                            className="rounded-md bg-white/15 px-2 py-1 text-[11px] font-medium text-white backdrop-blur transition hover:bg-white/25"
-                            title="回到播放器"
-                          >
-                            回顶部
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setMiniPlayerDismissed(true)}
-                            className="rounded-md bg-white/15 p-1 text-white backdrop-blur transition hover:bg-white/25"
-                            aria-label="关闭小窗"
-                            title="关闭小窗"
-                          >
-                            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                    <div className="relative h-full w-full">
-                      <video
-                        ref={videoRef}
-                        className="h-full w-full bg-black object-contain"
-                        controls={!requiresLoginToWatch}
-                        playsInline
-                        preload="metadata"
-                      />
-                      {playerStatus && !requiresLoginToWatch && (
-                        <div className="pointer-events-none absolute left-4 top-4 rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white shadow-lg ring-1 ring-white/10 backdrop-blur">
-                          {playerStatus}
-                        </div>
-                      )}
-                      {!requiresLoginToWatch &&
-                        currentLesson.hasVideo &&
-                        currentLesson.accessReason !== "purchase" &&
-                        isVideoReady &&
-                        !isPlaying && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/25 px-6 text-center">
-                            <button
-                              type="button"
-                              onClick={handleStartPlayback}
-                              className="group inline-flex items-center gap-4 rounded-full bg-white/95 px-6 py-4 text-left text-slate-950 shadow-[0_18px_60px_rgba(0,0,0,0.35)] ring-1 ring-white/70 backdrop-blur transition hover:scale-[1.02] hover:bg-white"
-                              aria-label="播放当前视频"
-                            >
-                              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm transition group-hover:bg-blue-500">
-                                <svg
-                                  className="ml-1 h-6 w-6"
-                                  fill="currentColor"
-                                  viewBox="0 0 24 24"
-                                  aria-hidden="true"
-                                >
-                                  <path d="M8 5v14l11-7z" />
-                                </svg>
-                              </span>
-                              <span>
-                                <span className="block text-sm font-black">点击播放</span>
-                                <span className="mt-1 block text-xs font-medium text-slate-500">
-                                  视频已加载完成
-                                </span>
-                              </span>
-                            </button>
-                          </div>
-                        )}
-                      {requiresLoginToWatch && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/75 px-6 text-center">
-                          <div className="max-w-md">
-                            <p className="text-lg font-semibold text-white">登录后即可观看视频课程</p>
-                            <p className="mt-2 text-sm leading-6 text-white/75">
-                              请先登录账号，再播放视频、同步学习进度并继续上次观看位置。
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => router.push(loginHref)}
-                              className="mt-5 inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
-                            >
-                              去登录
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                      {!requiresLoginToWatch && currentLesson.accessReason === "purchase" && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/75 px-6 text-center">
-                          <div className="max-w-md">
-                            <p className="text-lg font-semibold text-white">当前课时需要先开通课程权限</p>
-                            <p className="mt-2 text-sm leading-6 text-white/75">
-                              登录后购买或开通课程，即可观看完整视频内容。
-                            </p>
-                            {shouldShowPurchaseButton ? (
-                              <button
-                                type="button"
-                                onClick={handleOpenPurchaseModal}
-                                className="mt-5 inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
-                              >
-                                立即购买{coursePrice > 0 ? ` ¥${coursePrice}` : ""}
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => router.push(loginHref)}
-                                className="mt-5 inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
-                              >
-                                登录后开通
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                      {!currentLesson.hasVideo && !currentLesson.accessReason && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(135deg,#020617_0%,#0f172a_100%)] px-6 text-center">
-                          <div className="max-w-md">
-                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-white ring-1 ring-white/15">
-                              <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414A1 1 0 0119 9.414V19a2 2 0 01-2 2z" />
-                              </svg>
-                            </div>
-                            <p className="mt-4 text-base font-semibold text-white">当前课时暂无视频</p>
-                            <p className="mt-2 text-sm leading-6 text-white/65">
-                              可以继续查看下方讲义、课件或代码内容。
-                            </p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  </div>
-                  <div className="border-t border-slate-200/70 bg-slate-50/60 p-5 lg:p-7">
-                    <div className="rounded-[30px] border border-slate-200 bg-white px-5 py-5 shadow-[0_18px_50px_rgba(15,23,42,0.06)] sm:px-6">
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="max-w-3xl">
-                          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                            {currentLessonPosition && (
-                              <span className="rounded-full bg-slate-950 px-3 py-1.5 text-white">
-                                第 {currentLessonPosition} / {totalLessonCount} 节
-                              </span>
-                            )}
-                            {currentChapter && (
-                              <span className="rounded-full bg-sky-50 px-3 py-1.5 text-sky-700 ring-1 ring-sky-100">
-                                {currentChapter.title}
-                              </span>
-                            )}
-                          </div>
-                          <h2 className="mt-2 text-2xl font-black tracking-tight text-slate-950 lg:text-[2rem]">
-                            {currentLesson.title}
-                          </h2>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          {currentLesson.duration && (
-                            <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
-                              <svg
-                                className="h-4 w-4"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                              >
-                                <path
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                  strokeWidth={2}
-                                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                                />
-                              </svg>
-                              时长 {currentLesson.duration}
-                            </span>
-                          )}
-                          {currentLesson.isFree && (
-                            <span className="rounded-full bg-green-100 px-3 py-1.5 text-sm font-semibold text-green-700">
-                              免费试听
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="mt-5 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
-                        <button
-                          type="button"
-                          onClick={() => previousLesson && void handleLessonClick(previousLesson)}
-                          disabled={!previousLesson}
-                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-                          </svg>
-                          上一节
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => nextLesson && void handleLessonClick(nextLesson)}
-                          disabled={!nextLesson}
-                          className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          下一节
-                          <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
-                    {currentLesson.description && (
-                      <p className="mt-5 max-w-4xl text-sm leading-7 text-gray-600 lg:text-[15px]">
-                        {currentLesson.description}
-                      </p>
-                    )}
-                    {learningWorkspaceTabs.length > 0 && (
-                      <div className="mt-7 overflow-hidden rounded-[30px] border border-slate-200 bg-[linear-gradient(180deg,#fbfdff_0%,#f6f9fd_100%)] shadow-sm">
-                        <div className="border-b border-slate-200 px-5 py-5 sm:px-6">
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div>
-                              <p className="text-sm font-semibold text-sky-600">学习工作台</p>
-                              <h3 className="mt-1 text-lg font-bold text-slate-950">
-                                课件、代码与讲义
-                              </h3>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                              {learningWorkspaceTabs.map((tab) => (
-                                <button
-                                  key={tab.id}
-                                  type="button"
-                                  onClick={() => setLearningWorkspaceTab(tab.id)}
-                                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
-                                    learningWorkspaceTab === tab.id
-                                      ? "bg-slate-950 text-white shadow-sm"
-                                      : "bg-white text-slate-500 ring-1 ring-slate-200 hover:text-slate-900"
-                                  }`}
-                                >
-                                  {tab.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="p-5 sm:p-6 lg:p-7">
-                          {learningWorkspaceTab === "courseware" && currentLesson.coursewareUrl && (
-                            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_260px]">
-                              <div className="rounded-3xl border border-sky-100 bg-white p-6 shadow-sm">
-                                <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-500">
-                                  Courseware
-                                </p>
-                                <h4 className="mt-3 text-2xl font-bold text-slate-950">
-                                  {currentLesson.coursewareName || "当前课时课件"}
-                                </h4>
-                                <p className="mt-3 text-sm leading-7 text-slate-500">
-                                  这部分适合先下载资料，再配合视频与讲义一起看。你可以把课件当成本节课的结构化索引。
-                                </p>
-                                <div className="mt-6 flex flex-wrap gap-3">
-                                  <a
-                                    href={currentLesson.coursewareUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
-                                  >
-                                    下载课件
-                                  </a>
-                                  <a
-                                    href={currentLesson.coursewareUrl}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-950"
-                                  >
-                                    新窗口打开
-                                  </a>
-                                </div>
-                              </div>
-
-                              <div className="rounded-3xl border border-slate-200 bg-slate-50/80 p-5">
-                                <p className="text-sm font-semibold text-slate-900">使用建议</p>
-                                <ul className="mt-3 space-y-3 text-sm leading-6 text-slate-600">
-                                  <li>先快速浏览目录，知道本节课覆盖哪些知识点。</li>
-                                  <li>看视频时同步在课件上定位章节，形成自己的知识地图。</li>
-                                  <li>课后回看时优先翻课件，再回视频找重点片段。</li>
-                                </ul>
-                              </div>
-                            </div>
-                          )}
-
-                          {learningWorkspaceTab === "code" && (
-                            <div className="space-y-5">
-                              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-                                <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-500">
-                                  Code Practice
-                                </p>
-                                <h4 className="mt-2 text-2xl font-bold text-slate-950">
-                                  从讲义里拆出来的代码片段
-                                </h4>
-                                <p className="mt-3 text-sm leading-7 text-slate-500">
-                                  这一栏会自动提取课时讲义中的代码块，方便你单独刷代码，不用在整篇讲义里来回找。
-                                </p>
-                              </div>
-
-                              <div className="space-y-4">
-                                {codeExamples.map((example, index) => (
-                                  <div
-                                    key={example.id}
-                                    className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
-                                  >
-                                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                                      <div>
-                                        <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
-                                          Snippet {String(index + 1).padStart(2, "0")}
-                                        </p>
-                                        <h5 className="mt-1 text-lg font-bold text-slate-950">
-                                          {example.title}
-                                        </h5>
-                                      </div>
-                                      <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                                        {example.language}
-                                      </span>
-                                    </div>
-                                    <div className="px-5 py-5">
-                                      <CodeBlock className={`language-${example.language}`}>
-                                        {example.code}
-                                      </CodeBlock>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-
-                          {learningWorkspaceTab === "lesson" && currentLesson.contentMarkdown && (
-                            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-                              <div className="mb-4">
-                                <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-500">
-                                  Lesson Notes
-                                </p>
-                                <h4 className="mt-2 text-2xl font-bold text-slate-950">课时讲义</h4>
-                              </div>
-                              <div className="document-prose prose prose-slate max-w-none prose-headings:scroll-mt-24 prose-pre:overflow-x-auto">
-                                <ReactMarkdown
-                                  remarkPlugins={[remarkGfm]}
-                                  components={{
-                                    code: CodeBlock as any,
-                                  }}
-                                >
-                                  {currentLesson.contentMarkdown}
-                                </ReactMarkdown>
-                              </div>
-                            </div>
-                          )}
-
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                )
-              ) : (
-                <div className="aspect-video bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center">
-                  <div className="text-center text-gray-400">
-                    <svg
-                      className="w-20 h-20 mx-auto mb-4 opacity-50"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    <p className="text-lg font-medium">请选择课程开始学习</p>
-                    <p className="text-sm mt-2">从左侧目录中选择一个课程</p>
-                  </div>
-                </div>
-              )}
-            </div>
-            {showFloatingLessonShortcut && currentLesson && (
-              <div className="sticky bottom-24 z-30 ml-auto mt-4 w-[min(360px,100%)] animate-in fade-in slide-in-from-bottom-4 duration-300">
-                <div className="overflow-hidden rounded-2xl bg-slate-950 text-white shadow-[0_24px_80px_rgba(15,23,42,0.42)] ring-1 ring-white/10">
-                  <div className="flex items-start gap-3 p-3.5">
-                    <button
-                      type="button"
-                      onClick={scrollToMainPlayer}
-                      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-white ring-1 ring-white/10 transition hover:bg-white/15"
-                      aria-label="回到播放器"
-                      title="回到播放器"
-                    >
-                      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5v14l14-7L5 5z" />
-                      </svg>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={scrollToMainPlayer}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <p className="text-xs font-semibold text-sky-200">当前课时</p>
-                      <p className="mt-1 line-clamp-2 text-sm font-bold leading-5 text-white">
-                        {currentLesson.title}
-                      </p>
-                      <p className="mt-1 text-xs text-white/55">
-                        回到播放器区域
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMiniPlayerDismissed(true)}
-                      className="rounded-lg p-1.5 text-white/60 transition hover:bg-white/10 hover:text-white"
-                      aria-label="关闭悬浮播放"
-                      title="关闭悬浮播放"
-                    >
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </button>
-                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </aside>
+        {currentLesson && !isCurrentDocumentOnly && (hasDescription || learningWorkspaceTabs.length > 0) && (
+          <section aria-label="本节学习资料" className={`${styles.materials} min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm`}>
+            {hasDescription && (
+              <p className="break-words px-5 py-4 text-sm leading-6 text-slate-600">{description}</p>
+            )}
+            {learningWorkspaceTabs.length > 0 && (
+              <div className="flex flex-wrap gap-x-5 border-b border-slate-100 px-5">
+                {learningWorkspaceTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-pressed={learningWorkspaceTab === tab.id}
+                    onClick={() => setLearningWorkspaceTab(tab.id)}
+                    className={`border-b-2 py-3 text-sm font-semibold transition ${
+                      learningWorkspaceTab === tab.id
+                        ? "border-blue-600 text-blue-700"
+                        : "border-transparent text-slate-500 hover:text-slate-900"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {learningWorkspaceTab === "courseware" && currentLesson.coursewareUrl && (
+              <div className="flex flex-wrap items-center justify-between gap-3 p-5">
+                <h3 className="min-w-0 break-words font-semibold">{currentLesson.coursewareName || "当前课时课件"}</h3>
+                <div className="flex gap-2">
+                  <a
+                    href={currentLesson.coursewareUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    download
+                    className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                  >
+                    下载课件
+                  </a>
+                  <a
+                    href={currentLesson.coursewareUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  >
+                    新窗口打开
+                  </a>
                 </div>
               </div>
             )}
-          </div>
-        </div>
+            {learningWorkspaceTab === "code" && codeExamples.map((example) => (
+              <div key={example.id} className="min-w-0 overflow-hidden p-5">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h3 className="font-semibold">{example.title}</h3>
+                  <span className="text-xs text-slate-500">{example.language}</span>
+                </div>
+                <CodeBlock className={`language-${example.language}`}>{example.code}</CodeBlock>
+              </div>
+            ))}
+            {learningWorkspaceTab === "lesson" && currentLesson.contentMarkdown && (
+              <div className="document-prose prose prose-slate max-w-none p-5 prose-headings:scroll-mt-24 prose-pre:overflow-x-auto">
+                <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ code: CodeBlock as any }}>
+                  {currentLesson.contentMarkdown}
+                </ReactMarkdown>
+              </div>
+            )}
+          </section>
+        )}
       </div>
+
+      {showFloatingLessonShortcut && currentLesson && (
+        <div className="fixed bottom-24 right-3 z-30 flex max-w-[calc(100vw-1.5rem)] items-center gap-2 rounded-xl bg-slate-900 p-2 text-sm text-white shadow-lg sm:right-6">
+          <button type="button" onClick={scrollToMainPlayer} className="truncate px-2">
+            返回课时 · {currentLesson.title}
+          </button>
+          <button type="button" onClick={() => setMiniPlayerDismissed(true)} aria-label="关闭悬浮播放" className="size-8 shrink-0">
+            ×
+          </button>
+        </div>
+      )}
+
 
       {purchaseModalOpen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/45 px-4 backdrop-blur-sm">
