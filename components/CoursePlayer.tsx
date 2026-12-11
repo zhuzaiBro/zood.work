@@ -245,6 +245,7 @@ export default function CoursePlayer({
     promise: Promise<{ course: CourseDetail; chapters?: Chapter[] } | null>;
   } | null>(null);
   const pendingResumeTimeRef = useRef(0);
+  const lessonSelectionRef = useRef(0);
   const resumeAppliedLessonRef = useRef<string | null>(null);
   const lastProgressSaveAtRef = useRef(0);
 
@@ -436,7 +437,7 @@ export default function CoursePlayer({
     }
   };
 
-  const loadRemoteProgress = async (
+  const loadNewerProgress = async (
     targetCourseId?: string,
     lessonId?: string
   ): Promise<LessonProgress | null> => {
@@ -444,46 +445,37 @@ export default function CoursePlayer({
     if (targetCourseId) params.set("courseId", targetCourseId);
     if (lessonId) params.set("lessonId", lessonId);
 
-    const response = await fetch(`/api/learning/progress?${params.toString()}`, {
-      cache: "no-store",
-    });
+    try {
+      const response = await fetch(`/api/learning/progress?${params.toString()}`, {
+        cache: "no-store",
+      });
+      if (!response.ok) return null;
 
-    if (!response.ok) return null;
+      const { progress }: { progress: LessonProgress | null } = await response.json();
+      if (!progress?.lesson_id || (lessonId && progress.lesson_id !== lessonId)) return null;
 
-    const body = await response.json();
-    return (body.progress ?? null) as LessonProgress | null;
+      const local = getLocalProgress(lessonId, targetCourseId);
+      const localTime = local?.updatedAt ? Date.parse(local.updatedAt) : 0;
+      const remoteTime = progress.last_watched_at ? Date.parse(progress.last_watched_at) : 0;
+      return remoteTime >= localTime ? progress : null;
+    } catch (error) {
+      console.warn("读取课时进度失败，使用本地缓存:", error);
+      return null;
+    }
   };
 
   const restoreInitialLesson = async (
     targetCourseId: string | undefined,
     chapterList: Chapter[]
   ) => {
-    const allLessons = flattenLessons(chapterList);
-    if (allLessons.length === 0) return;
+    const selection = lessonSelectionRef.current;
+    const progress = await loadNewerProgress(targetCourseId);
+    if (!progress || selection !== lessonSelectionRef.current || videoRef.current?.paused === false) return;
 
-    const localProgress = getLocalProgress(undefined, targetCourseId);
-    let remoteProgress: LessonProgress | null = null;
+    const targetLesson = flattenLessons(chapterList).find((lesson) => lesson.id === progress.lesson_id);
+    if (!targetLesson) return;
 
-    try {
-      remoteProgress = await loadRemoteProgress(targetCourseId);
-    } catch (error) {
-      console.warn("读取远端学习进度失败，使用本地缓存兜底:", error);
-    }
-
-    const remoteTime = remoteProgress?.last_watched_at
-      ? new Date(remoteProgress.last_watched_at).getTime()
-      : 0;
-    const localTime = localProgress?.updatedAt
-      ? new Date(localProgress.updatedAt).getTime()
-      : 0;
-    const useRemote = Boolean(remoteProgress?.lesson_id && remoteTime >= localTime);
-    const targetLessonId = useRemote ? remoteProgress?.lesson_id : localProgress?.lessonId;
-    const targetLesson =
-      allLessons.find((lesson) => lesson.id === targetLessonId) ?? allLessons[0];
-
-    pendingResumeTimeRef.current = useRemote
-      ? remoteProgress?.current_seconds ?? 0
-      : localProgress?.currentSeconds ?? 0;
+    pendingResumeTimeRef.current = progress.current_seconds;
     resumeAppliedLessonRef.current = null;
     expandChapterForLesson(chapterList, targetLesson.id);
     setCurrentLesson(targetLesson);
@@ -497,6 +489,8 @@ export default function CoursePlayer({
   };
 
   const handleLessonClick = async (lesson: Lesson) => {
+    // 手动切课后，忽略之前还在等待的进度请求。
+    const selection = ++lessonSelectionRef.current;
     const stage = stageRef.current;
     if (stage && stage.getBoundingClientRect().top < 80) {
       stage.scrollIntoView({ block: "start" });
@@ -550,26 +544,12 @@ export default function CoursePlayer({
     }
 
     if (!lesson.isLocked) {
-      const localProgress = getLocalProgress(lesson.id);
+      const progress = isAuthenticated && lesson.hasVideo
+        ? await loadNewerProgress(courseId, lesson.id)
+        : null;
+      if (selection !== lessonSelectionRef.current) return;
 
-      try {
-        const remoteProgress = await loadRemoteProgress(courseId, lesson.id);
-        const remoteTime = remoteProgress?.last_watched_at
-          ? new Date(remoteProgress.last_watched_at).getTime()
-          : 0;
-        const localTime = localProgress?.updatedAt
-          ? new Date(localProgress.updatedAt).getTime()
-          : 0;
-
-        pendingResumeTimeRef.current =
-          remoteProgress && remoteTime >= localTime
-            ? remoteProgress.current_seconds
-            : localProgress?.currentSeconds ?? 0;
-      } catch (error) {
-        console.warn("读取课时进度失败，使用本地缓存:", error);
-        pendingResumeTimeRef.current = localProgress?.currentSeconds ?? 0;
-      }
-
+      pendingResumeTimeRef.current = progress?.current_seconds ?? getLocalProgress(lesson.id)?.currentSeconds ?? 0;
       resumeAppliedLessonRef.current = null;
       setCurrentLesson(lesson);
       expandChapterForLesson(chapters, lesson.id);
@@ -784,6 +764,7 @@ export default function CoursePlayer({
         const data = await request.promise;
         if (!active || courseRequestRef.current?.key !== key) return;
 
+        lessonSelectionRef.current++;
         if (!data?.course) {
           setCourse(null);
           setChapters([]);
@@ -819,7 +800,7 @@ export default function CoursePlayer({
         }
 
         setIsLoading(false);
-        if (nextChapters.length > 0) {
+        if (action.mode === "auth" && nextChapters.length > 0) {
           void restoreInitialLesson(loadedCourseId, nextChapters);
         }
       } catch (err: any) {
