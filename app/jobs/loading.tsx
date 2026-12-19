@@ -3,7 +3,7 @@ import { LoadingFrame } from '@/components/ui/LoadingLayout'
 
 export default function JobsLoading() {
   return (
-    <LoadingFrame label="正在加载岗位" className="min-h-[calc(100vh-var(--site-header-height))] bg-[#f5f8fc] pb-14">
+    <LoadingFrame label="正在加载岗位" className="min-h-[calc(100vh-var(--site-header-height))] bg-zinc-50 pb-14">
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 sm:px-6 lg:flex-nowrap lg:px-8">
           <div className="grid w-full grid-cols-[1fr_auto] items-center gap-2 sm:flex lg:max-w-3xl">

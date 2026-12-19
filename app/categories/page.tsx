@@ -1,10 +1,12 @@
+import { pageMetadata } from '@/lib/site-positioning';
 import { platformPublic } from '@/lib/platform/client'
 import Link from 'next/link'
 
-export const metadata = {
-  title: '分类 - zood的小破站',
-  description: '浏览所有博客分类',
-}
+export const metadata = pageMetadata({
+  path: '/categories',
+  title: '社区笔记分类',
+  description: '按专题浏览 TAVA社区的技术和业务笔记，学习 AI 应用开发、出海实践和增长运营。',
+});
 
 export const revalidate = 60
 
@@ -36,7 +38,7 @@ export default async function CategoriesPage() {
                   href={`/categories/${category.slug}`}
                   className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
                 >
-                  <h2 className="text-xl font-bold mb-2 text-blue-600 dark:text-blue-400">
+                  <h2 className="text-xl font-bold mb-2 text-brand-600 dark:text-brand-400">
                     {category.name}
                   </h2>
                   {category.description && (
@@ -60,4 +62,3 @@ export default async function CategoriesPage() {
     </div>
   )
 }
-

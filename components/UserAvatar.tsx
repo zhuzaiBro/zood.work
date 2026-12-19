@@ -40,7 +40,7 @@ export default function UserAvatar() {
     return (
       <LazyLink
         href="/login"
-        className="site-header-login rounded-full border border-sky-200/80 px-5 py-2.5 text-sm font-semibold text-header-sky shadow-[0_12px_28px_rgba(148,163,184,0.14)] backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-sky-300 hover:bg-white hover:text-sky-800"
+        className="site-header-login inline-flex h-10 items-center justify-center rounded-full border px-6 text-sm font-semibold transition-colors"
       >
         登录
       </LazyLink>
@@ -68,11 +68,11 @@ export default function UserAvatar() {
             className="bg-white w-8 h-8 rounded-full object-cover"
           />
         ) : (
-          <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white text-sm font-medium">
+          <div className="w-8 h-8 rounded-full bg-brand-600 flex items-center justify-center text-white text-sm font-medium">
             {(displayProfile.display_name || displayProfile.username).charAt(0).toUpperCase()}
           </div>
         )}
-        <span className="hidden text-sm font-medium text-header-sky sm:inline">
+        <span className="hidden text-sm font-medium text-inherit sm:inline">
           {displayProfile.display_name || displayProfile.username}
         </span>
       </LazyLink>

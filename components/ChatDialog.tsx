@@ -16,7 +16,7 @@ import type { Database } from '@/types/database.types';
 type Message = Database['public']['Tables']['messages']['Row'] & { read?: boolean };
 const time = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
 const day = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
-const iconButton = 'inline-flex size-10 items-center justify-center rounded-xl text-base text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600';
+const iconButton = 'inline-flex size-10 items-center justify-center rounded-xl text-base text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600';
 
 export default function ChatDialog() {
   const [open, setOpen] = useState(false);
@@ -137,12 +137,12 @@ function Conversation({ sessionId, open, setOpen, sound }: {
         onKeyDown={e => { if (e.key === 'Escape' && !e.nativeEvent.isComposing) close(); }}
         className="pointer-events-auto flex h-[min(540px,calc(100dvh-6.5rem-env(safe-area-inset-bottom)))] w-full flex-col overflow-hidden rounded-[22px] border border-slate-200 bg-white text-slate-900 shadow-[0_14px_55px_-12px_rgba(15,35,65,.23),0_2px_8px_rgba(15,35,65,.06)] outline-none sm:w-[374px]">
         <header className="flex shrink-0 items-center gap-3 border-b border-slate-200/80 bg-white px-4 py-3.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-50">
-            <Image src="/brand/zood-mark.png" alt="" width={28} height={30} className="h-7 w-auto" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl overflow-hidden bg-black">
+            <Image src="/brand/tava-icon.png" alt="" width={40} height={40} />
           </span>
           <div className="mr-auto min-w-0">
             <h2 id="support-title" className="text-[17px] font-bold leading-6 tracking-tight">在线客服</h2>
-            <div role="status" className="text-xs leading-4 text-blue-700">{staff.typing ? '客服正在输入…' : ''}</div>
+            <div role="status" className="text-xs leading-4 text-brand-700">{staff.typing ? '客服正在输入…' : ''}</div>
           </div>
           <div className="flex gap-0.5">
             <button type="button" className={iconButton} onClick={sound.toggle} aria-pressed={!sound.muted}
@@ -153,13 +153,13 @@ function Conversation({ sessionId, open, setOpen, sound }: {
           </div>
         </header>
         <div ref={scroll} onScroll={e => { const el = e.currentTarget; follow.current = el.scrollHeight - el.clientHeight - el.scrollTop < 48; }}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#f5f8fc] px-4 py-4 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-zinc-50 px-4 py-4 [scrollbar-color:#cbd5e1_transparent] [scrollbar-width:thin]">
           <div role="log" aria-label="聊天记录" aria-live="polite" className="flex flex-col gap-3">
             {!ready && <div role="status" aria-label="消息加载中" className="space-y-3">
               <Skeleton className="h-11 w-3/4 rounded-2xl" /><Skeleton className="ml-auto h-10 w-2/5 rounded-2xl" />
             </div>}
             {ready && !error && !messages.length && <div className="max-w-[88%] self-start">
-              <p className="mb-1.5 ml-1 text-xs text-slate-500">AI出海客服</p>
+              <p className="mb-1.5 ml-1 text-xs text-slate-500">TAVA社区客服</p>
               <p className="rounded-2xl rounded-bl-md border border-slate-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed">你好！课程、面试准备或会员使用上遇到了什么问题？</p>
             </div>}
             {messages.map((message, i) => {
@@ -174,9 +174,9 @@ function Conversation({ sessionId, open, setOpen, sound }: {
                 <div data-unread-id={!mine && message.read === false ? message.id : undefined}
                   className={'flex max-w-[86%] flex-col gap-1 ' + (mine ? 'items-end self-end' : 'items-start self-start')}>
                   <div className={'max-w-full rounded-2xl px-3.5 py-2 text-[14px] leading-[1.6] ' +
-                    (mine ? 'flex flex-wrap items-end justify-end gap-x-2 rounded-br-md bg-blue-600 text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-900')}>
+                    (mine ? 'flex flex-wrap items-end justify-end gap-x-2 rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md border border-slate-200 bg-white text-slate-900')}>
                     <span className="min-w-0 flex-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{message.content}</span>
-                    {mine && <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 self-end pb-px text-[11px] leading-4 tabular-nums text-blue-100">
+                    {mine && <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 self-end pb-px text-[11px] leading-4 tabular-nums text-brand-100">
                       <time dateTime={message.created_at}>{time.format(date)}</time>
                       <span role="img" aria-label={message.read ? '已读' : '已发送'} title={message.read ? '客服已读' : '已发送'}>
                         <svg aria-hidden="true" width={message.read ? 19 : 14} height="14" viewBox={message.read ? '0 0 20 14' : '0 0 14 14'} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
@@ -193,7 +193,7 @@ function Conversation({ sessionId, open, setOpen, sound }: {
         </div>
         <form onSubmit={send} className="shrink-0 border-t border-slate-200 bg-white p-3">
           {error && <p role="alert" className="mb-2 px-1 text-xs text-red-700">{error} <button type="button" onClick={() => void reload()} className="underline">重新加载</button></p>}
-          <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-2 py-2 focus-within:border-blue-400 focus-within:ring-2 focus-within:ring-blue-100">
+          <div className="flex items-end gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-2 py-2 focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
             <textarea aria-label="客服消息" placeholder="输入消息…" rows={1} maxLength={2000} value={draft}
               onChange={e => setDraft(e.target.value)} onKeyDown={e => {
                 if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
@@ -201,16 +201,16 @@ function Conversation({ sessionId, open, setOpen, sound }: {
               }}
               className="max-h-24 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base leading-6 text-slate-900 outline-none [field-sizing:content] placeholder:text-slate-500 sm:text-sm" />
             <button type="submit" disabled={!sessionId || !draft.trim() || sending} aria-label="发送消息" title="Enter 发送，Shift + Enter 换行"
-              className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-600 text-[17px] text-white transition hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-500"><SendOutlined /></button>
+              className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-600 text-[17px] text-white transition hover:bg-brand-700 disabled:bg-slate-200 disabled:text-slate-500"><SendOutlined /></button>
           </div>
         </form>
       </section>}
       <button ref={launcher} type="button" disabled={sessionId === null} onClick={() => { if (open) close(); else setOpen(true); }}
         aria-label={open ? '收起客服' : '打开在线客服' + (unread ? '，有 ' + unread + ' 条新回复' : '')}
         aria-expanded={open} aria-controls={open ? 'support-conversation' : undefined}
-        className="pointer-events-auto relative grid size-[52px] place-items-center rounded-full border border-blue-700/10 bg-blue-600 text-[23px] text-white shadow-[0_5px_18px_rgba(37,99,235,.27)] transition hover:bg-blue-700 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+        className="pointer-events-auto relative grid size-[52px] place-items-center rounded-full border border-brand-700/10 bg-brand-600 text-[23px] text-white shadow-[0_5px_18px_rgba(133,18,24,.24)] transition hover:bg-brand-700 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-brand-600">
         {open ? <DownOutlined className="text-lg" /> : <CustomerServiceOutlined />}
-        {!open && unread > 0 && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full border-2 border-white bg-red-600 px-1 text-[10px] font-bold tabular-nums text-white">{unread > 9 ? '9+' : unread}</span>}
+        {!open && unread > 0 && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 grid min-w-5 place-items-center rounded-full border-2 border-white bg-zinc-950 px-1 text-[10px] font-bold tabular-nums text-white">{unread > 9 ? '9+' : unread}</span>}
       </button>
     </div>
   );

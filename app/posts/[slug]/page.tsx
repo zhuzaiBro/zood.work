@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site-positioning'
 import { platformPublic, PlatformError } from '@/lib/platform/client'
 import { notFound } from 'next/navigation'
 import Image from 'next/image'
@@ -33,13 +34,12 @@ export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params
   const postMeta = await loadPost(slug)
 
-  return {
-    title: postMeta?.title || '文章详情',
-    description: postMeta?.excerpt || '',
-    openGraph: postMeta?.banner
-      ? { images: [{ url: postMeta.banner }] }
-      : undefined,
-  }
+  return pageMetadata({
+    path: `/posts/${encodeURIComponent(slug)}`,
+    title: postMeta?.title || '社区笔记',
+    description: postMeta?.excerpt || '阅读 TAVA社区的实战笔记，交流出海经验。',
+    image: postMeta?.banner ? { url: postMeta.banner, alt: postMeta.title } : undefined,
+  })
 }
 
 export default async function PostPage({ params }: PageProps) {
@@ -61,10 +61,10 @@ export default async function PostPage({ params }: PageProps) {
   }
 
   return (
-    <div className="-mt-20 min-h-screen bg-[linear-gradient(180deg,#f8fbff_0%,#f3f7fc_34%,#f6f8fb_100%)] pt-20 text-slate-900">
+    <div className="-mt-20 min-h-screen bg-zinc-50 pt-20 text-slate-900">
       <ArticleToc content={postData.content} />
 
-      <div className="sticky top-20 z-30 bg-[#f7fafe]/88 backdrop-blur-xl">
+      <div className="sticky top-20 z-30 bg-zinc-50/88 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <Link
@@ -86,7 +86,7 @@ export default async function PostPage({ params }: PageProps) {
 
           <Link
             href="/posts/create"
-            className="hidden rounded-full bg-[#1f6feb] px-5 py-2 text-sm font-bold text-white shadow-[0_12px_30px_rgba(31,111,235,0.18)] transition-all hover:-translate-y-0.5 hover:bg-[#1a5fd0] sm:inline-flex"
+            className="hidden rounded-full bg-brand-600 px-5 py-2 text-sm font-bold text-white shadow-[0_12px_30px_rgba(219,30,36,0.18)] transition-all hover:-translate-y-0.5 hover:bg-brand-700 sm:inline-flex"
           >
             写一篇
           </Link>
@@ -150,7 +150,7 @@ export default async function PostPage({ params }: PageProps) {
                     <Link
                       key={item.post_cates.id}
                       href={`/categories/${item.post_cates.slug}`}
-                      className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-sky-50 hover:text-sky-600"
+                      className="rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-brand-50 hover:text-brand-600"
                     >
                       {item.post_cates.name}
                     </Link>

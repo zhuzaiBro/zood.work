@@ -3,7 +3,7 @@ import { LoadingFrame, ListRows, TextLines } from '@/components/ui/LoadingLayout
 
 export default function QuestionLoading() {
   return (
-    <LoadingFrame label="正在加载题目" className="-mt-20 min-h-screen bg-gradient-to-b from-blue-50 to-gray-50 pb-12 pt-32">
+    <LoadingFrame label="正在加载题目" className="-mt-20 min-h-screen bg-zinc-50 pb-12 pt-32">
       <div className="container mx-auto max-w-[1400px] px-4">
         <div className="flex flex-col gap-6 lg:flex-row">
           <div className="w-full shrink-0 lg:w-80">

@@ -517,7 +517,7 @@ function getTextareaClass(type: BlockType) {
     case 'quote':
       return `${base} text-lg leading-8 text-slate-500`
     case 'code':
-      return `${base} rounded-2xl bg-slate-950 px-4 py-3 font-mono text-sm leading-6 text-cyan-100`
+      return `${base} rounded-2xl bg-slate-950 px-4 py-3 font-mono text-sm leading-6 text-brand-100`
     case 'table':
       return `${base} rounded-2xl bg-white px-4 py-3 font-mono text-sm leading-6 text-slate-600 ring-1 ring-slate-200`
     case 'image':
@@ -1052,14 +1052,14 @@ export default function Editor({
               onDragOver={(event) => handleDragOver(event, block.id)}
               onDrop={(event) => handleDrop(event, block.id)}
               className={`group relative grid grid-cols-[40px_minmax(0,1fr)] rounded-xl px-1 py-1 transition ${
-                isActive ? 'bg-[#edf2ff]' : 'hover:bg-slate-50'
+                isActive ? 'bg-brand-50' : 'hover:bg-slate-50'
               } ${isDragging ? 'scale-[0.99] opacity-45' : ''} ${
-                isDragTarget ? 'bg-blue-50' : ''
+                isDragTarget ? 'bg-brand-50' : ''
               }`}
             >
               {isDragTarget ? (
                 <div
-                  className={`pointer-events-none absolute left-14 right-2 z-20 h-0.5 rounded-full bg-blue-500 shadow-[0_0_0_3px_rgba(59,130,246,0.16)] ${
+                  className={`pointer-events-none absolute left-14 right-2 z-20 h-0.5 rounded-full bg-brand-500 shadow-[0_0_0_3px_rgba(219,30,36,0.16)] ${
                     dragOverPlacement === 'after' ? 'bottom-[-3px]' : 'top-[-3px]'
                   }`}
                 />
@@ -1073,7 +1073,7 @@ export default function Editor({
                 <button
                   type="button"
                   onClick={() => setMenuBlockId(menuBlockId === block.id ? null : block.id)}
-                  className="h-8 min-w-8 rounded-lg border border-slate-200 bg-white px-1 text-xs font-bold text-blue-500 shadow-sm hover:border-blue-200 hover:bg-blue-50"
+                  className="h-8 min-w-8 rounded-lg border border-slate-200 bg-white px-1 text-xs font-bold text-brand-500 shadow-sm hover:border-brand-200 hover:bg-brand-50"
                   title="块菜单"
                 >
                   {getBlockLabel(block.type)}
@@ -1114,8 +1114,8 @@ export default function Editor({
                     onClick={() => toggleTodo(block.id)}
                     className={`absolute left-0 top-[9px] h-5 w-5 rounded-md border text-xs transition ${
                       block.checked
-                        ? 'border-blue-500 bg-blue-500 text-white'
-                        : 'border-slate-300 bg-white text-transparent hover:border-blue-400'
+                        ? 'border-brand-500 bg-brand-500 text-white'
+                        : 'border-slate-300 bg-white text-transparent hover:border-brand-400'
                     }`}
                     aria-label="切换任务状态"
                   >
@@ -1128,7 +1128,7 @@ export default function Editor({
                     type="button"
                     onFocus={() => setActiveBlockId(block.id)}
                     onClick={() => setActiveBlockId(block.id)}
-                    className="my-4 block w-full rounded-xl px-2 py-4 outline-none transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-100"
+                    className="my-4 block w-full rounded-xl px-2 py-4 outline-none transition hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-100"
                     aria-label="分割线"
                   >
                     <span className="block h-px w-full bg-slate-200" />
@@ -1138,7 +1138,7 @@ export default function Editor({
                     role="group"
                     tabIndex={0}
                     onFocus={() => setActiveBlockId(block.id)}
-                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm outline-none focus-within:ring-2 focus-within:ring-blue-100"
+                    className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm outline-none focus-within:ring-2 focus-within:ring-brand-100"
                   >
                     {block.imageUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element -- pasted remote/data images are user content
@@ -1222,7 +1222,7 @@ export default function Editor({
                               language: normalizeCodeLanguage(event.target.value),
                             })
                           }
-                          className="max-w-[180px] rounded-lg border-0 bg-transparent px-2 py-1 text-sm font-medium text-slate-600 outline-none hover:bg-white focus:bg-white focus:ring-2 focus:ring-blue-100"
+                          className="max-w-[180px] rounded-lg border-0 bg-transparent px-2 py-1 text-sm font-medium text-slate-600 outline-none hover:bg-white focus:bg-white focus:ring-2 focus:ring-brand-100"
                           aria-label="选择代码语言"
                         >
                           {codeLanguages.map((language) => (
@@ -1243,7 +1243,7 @@ export default function Editor({
                           }
                           className={`rounded-lg px-2 py-1 text-sm font-medium transition ${
                             block.wrap ?? true
-                              ? 'bg-white text-blue-600 shadow-sm'
+                              ? 'bg-white text-brand-600 shadow-sm'
                               : 'text-slate-500 hover:bg-white hover:text-slate-700'
                           }`}
                         >
@@ -1319,7 +1319,7 @@ export default function Editor({
                           rows={1}
                           spellCheck={false}
                           wrap={block.wrap ?? true ? 'soft' : 'off'}
-                          className={`absolute inset-x-4 top-0 min-h-6 resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 text-transparent caret-slate-900 outline-none selection:bg-blue-200/70 ${
+                          className={`absolute inset-x-4 top-0 min-h-6 resize-none overflow-hidden border-0 bg-transparent p-0 font-mono text-sm leading-6 text-transparent caret-slate-900 outline-none selection:bg-brand-200/70 ${
                             block.wrap ?? true ? 'whitespace-pre-wrap' : 'whitespace-pre'
                           }`}
                           style={{
@@ -1360,7 +1360,7 @@ export default function Editor({
                         onClick={() => changeBlockType(block.id, option.type)}
                         className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold transition ${
                           block.type === option.type
-                            ? 'bg-blue-100 text-blue-600'
+                            ? 'bg-brand-100 text-brand-600'
                             : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                         }`}
                         title={option.name}
@@ -1412,7 +1412,7 @@ export default function Editor({
                           setSlashBlockId(null)
                           focusBlock(block.id)
                         }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-600"
+                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-semibold text-slate-600 hover:bg-brand-50 hover:text-brand-600"
                       >
                         <span className="grid h-8 w-8 place-items-center rounded-lg bg-slate-100 text-xs">
                           {option.label}
@@ -1431,7 +1431,7 @@ export default function Editor({
       <button
         type="button"
         onClick={() => insertBlockAfter(blocks[blocks.length - 1].id)}
-        className="mt-2 block min-h-16 w-full cursor-text rounded-2xl border-0 bg-transparent text-left outline-none transition hover:bg-slate-50/70 focus-visible:ring-2 focus-visible:ring-blue-100"
+        className="mt-2 block min-h-16 w-full cursor-text rounded-2xl border-0 bg-transparent text-left outline-none transition hover:bg-slate-50/70 focus-visible:ring-2 focus-visible:ring-brand-100"
         aria-label="点击下方空白处添加文本块"
       />
     </div>

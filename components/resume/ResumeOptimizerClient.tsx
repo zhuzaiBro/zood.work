@@ -8,7 +8,7 @@ import { draftResume, exampleDocument, exampleResume, exampleRole } from '@/lib/
 import type { ResumeStyle } from '@/lib/resume/templates'
 import ResumeReport from './ResumeReport'
 
-const input = 'mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 sm:text-sm'
+const input = 'mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-500 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 sm:text-sm'
 const label = 'text-sm font-semibold text-slate-800'
 
 export default function ResumeOptimizerClient() {
@@ -107,7 +107,7 @@ export default function ResumeOptimizerClient() {
       <div className="mb-3 flex rounded-lg border border-slate-200 bg-white p-1 lg:hidden" aria-label="简历工作区">
         {(['edit', 'preview'] as const).map(key => <button key={key} type="button" aria-controls={key === 'edit' ? 'resume-editor' : 'resume-report'}
           aria-pressed={panel === key} onClick={() => setPanel(key)}
-          className="min-h-10 flex-1 rounded-md text-sm font-semibold text-slate-600 aria-pressed:bg-[#eaf1fa] aria-pressed:text-[#234f90]">
+          className="min-h-10 flex-1 rounded-md text-sm font-semibold text-slate-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-700">
           {key === 'edit' ? '编辑材料' : '预览简历'}
         </button>)}
       </div>
@@ -134,14 +134,14 @@ export default function ResumeOptimizerClient() {
             <div>
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <label htmlFor="resume-original" className={label}>简历原文</label>
-                <button type="button" onClick={fillExample} className="text-sm font-semibold text-blue-700 hover:underline disabled:text-slate-400 disabled:no-underline">{length ? '替换为示例' : '填入示例'}</button>
+                <button type="button" onClick={fillExample} className="text-sm font-semibold text-brand-700 hover:underline disabled:text-slate-400 disabled:no-underline">{length ? '替换为示例' : '填入示例'}</button>
               </div>
-              <div className="overflow-hidden rounded-lg border border-slate-300 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100">
+              <div className="overflow-hidden rounded-lg border border-slate-300 focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-100">
                 <textarea id="resume-original" ref={resumeInput} aria-describedby="resume-length" value={resume} onChange={e => updateResume(e.target.value)}
                   rows={6} minLength={80} maxLength={20000} required className="block min-h-36 w-full resize-y bg-white px-3 py-3 text-base leading-7 text-slate-900 outline-none placeholder:text-slate-500 sm:text-sm sm:leading-7"
                   placeholder="粘贴一段工作或项目经历，写下你负责的事、用过的方法和实际结果。" />
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2">
-                  <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded text-xs font-semibold text-blue-700 hover:underline focus-within:ring-2 focus-within:ring-blue-500">
+                  <label className="relative inline-flex cursor-pointer items-center gap-1.5 rounded text-xs font-semibold text-brand-700 hover:underline focus-within:ring-2 focus-within:ring-brand-500">
                     <PaperClipOutlined aria-hidden /> {pending === 'upload' ? '正在读取文件…' : '上传 PDF / TXT'}
                     <input type="file" className="sr-only" aria-label="上传简历文件" accept=".pdf,.txt,application/pdf,text/plain"
                       onChange={e => { const selected = e.currentTarget.files?.[0]; e.currentTarget.value = ''; void upload(selected) }} />
@@ -165,10 +165,10 @@ export default function ResumeOptimizerClient() {
             </details>
 
             {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">{error}</p>}
-            <button type="submit" className="inline-flex min-h-11 min-w-40 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 text-sm font-bold text-white hover:bg-blue-700 focus-visible:outline-blue-600 disabled:cursor-wait disabled:opacity-60">
+            <button type="submit" className="inline-flex min-h-11 min-w-40 items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 text-sm font-bold text-white hover:bg-brand-700 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-60">
               {pending === 'report' ? '正在优化…' : result ? '重新优化简历' : '优化简历内容'} <span aria-hidden="true">→</span>
             </button>
-            {length > 0 && <button type="button" onClick={showPreview} className="ml-3 text-sm font-semibold text-blue-700 lg:hidden">查看试排</button>}
+            {length > 0 && <button type="button" onClick={showPreview} className="ml-3 text-sm font-semibold text-brand-700 lg:hidden">查看试排</button>}
           </fieldset>
         </form>
       </section>

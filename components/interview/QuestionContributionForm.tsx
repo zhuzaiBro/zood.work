@@ -178,7 +178,7 @@ export default function QuestionContributionForm() {
           setSuccess('');
           setIsOpen(true);
         }}
-        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition-colors hover:border-sky-300 hover:text-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 sm:px-4"
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition-colors hover:border-brand-300 hover:text-brand-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 sm:px-4"
       >
         <FormOutlined aria-hidden="true" />
         我要投稿
@@ -236,7 +236,7 @@ export default function QuestionContributionForm() {
                 value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 placeholder="例如：ERC20 approve 和 permit 的区别是什么？"
-                className="h-12 w-full rounded-md border border-gray-200 bg-gray-50 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
+                className="h-12 w-full rounded-md border border-gray-200 bg-gray-50 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100"
               />
             </label>
 
@@ -246,14 +246,14 @@ export default function QuestionContributionForm() {
                 value={tagsInput}
                 onChange={(event) => setTagsInput(event.target.value)}
                 placeholder="例如：Solidity, ERC20, AI Agent, Next.js"
-                className="h-12 w-full rounded-md border border-gray-200 bg-gray-50 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
+                className="h-12 w-full rounded-md border border-gray-200 bg-gray-50 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100"
               />
               <div className="flex flex-wrap gap-2">
                 {tags.length > 0 ? (
                   tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full border border-sky-100 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700"
+                      className="rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700"
                     >
                       #{tag}
                     </span>
@@ -271,7 +271,7 @@ export default function QuestionContributionForm() {
                 onChange={(event) => setContent(event.target.value)}
                 placeholder="可以只写问题，也可以补充面试场景、学习卡点、你已经尝试过的方案或希望社区整理的方向。"
                 rows={8}
-                className="w-full resize-y rounded-md border border-gray-200 bg-gray-50 px-4 py-3 text-sm leading-6 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
+                className="w-full resize-y rounded-md border border-gray-200 bg-gray-50 px-4 py-3 text-sm leading-6 text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100"
               />
             </label>
 
@@ -282,7 +282,7 @@ export default function QuestionContributionForm() {
                   value={source}
                   onChange={(event) => setSource(event.target.value)}
                   placeholder="可选：面试、课程、项目、工作场景"
-                  className="h-12 w-full rounded-md border border-gray-200 bg-gray-50 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
+                  className="h-12 w-full rounded-md border border-gray-200 bg-gray-50 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100"
                 />
               </label>
 
@@ -292,14 +292,14 @@ export default function QuestionContributionForm() {
                   value={contact}
                   onChange={(event) => setContact(event.target.value)}
                   placeholder="可选：方便审核时联系你"
-                  className="h-12 w-full rounded-md border border-gray-200 bg-gray-50 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
+                  className="h-12 w-full rounded-md border border-gray-200 bg-gray-50 px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100"
                 />
               </label>
             </div>
 
             <label className="block space-y-3">
               <span className="text-sm font-semibold text-gray-800">附件资料</span>
-              <div className="rounded-md border border-dashed border-sky-200 bg-sky-50/50 p-4">
+              <div className="rounded-md border border-dashed border-brand-200 bg-brand-50/50 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-sm font-medium text-gray-800">
@@ -314,12 +314,12 @@ export default function QuestionContributionForm() {
                     type="file"
                     accept={INTERVIEW_SUBMISSION_ATTACHMENT_ACCEPT}
                     onChange={handleFileChange}
-                    className="block w-full max-w-xs cursor-pointer text-sm text-gray-600 file:mr-4 file:rounded-xl file:border-0 file:bg-gray-950 file:px-4 file:py-2 file:text-sm file:font-bold file:text-white hover:file:bg-blue-600"
+                    className="block w-full max-w-xs cursor-pointer text-sm text-gray-600 file:mr-4 file:rounded-xl file:border-0 file:bg-gray-950 file:px-4 file:py-2 file:text-sm file:font-bold file:text-white hover:file:bg-brand-600"
                   />
                 </div>
 
                 {attachmentFile ? (
-                  <div className="mt-3 flex flex-col gap-2 rounded-md border border-sky-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="mt-3 flex flex-col gap-2 rounded-md border border-brand-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="text-sm font-semibold text-gray-900">{attachmentFile.name}</p>
                       <p className="mt-1 text-xs text-gray-500">
@@ -357,7 +357,7 @@ export default function QuestionContributionForm() {
                 <button
                   type="submit"
                   disabled={!isAuthenticated || isSubmitting}
-                  className="h-11 rounded-md bg-blue-600 px-6 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:shadow-none"
+                  className="h-11 rounded-md bg-brand-600 px-6 text-sm font-bold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:shadow-none"
                 >
                   {isSubmitting ? '提交中...' : '提交投稿'}
                 </button>

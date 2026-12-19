@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site-positioning'
 import { platformPublic, PlatformError } from '@/lib/platform/client'
 import { notFound } from 'next/navigation'
 import PostCard from '@/components/PostCard'
@@ -26,10 +27,11 @@ export async function generateMetadata({ params }: PageProps) {
   const loaded = await loadCategory(slug)
   const category = loaded?.category
 
-  return {
-    title: category ? `${category.name} - zood的小破站` : '分类详情',
-    description: category?.description || '',
-  }
+  return pageMetadata({
+    path: `/categories/${encodeURIComponent(slug)}`,
+    title: category?.name || '笔记分类',
+    description: category?.description || `浏览 TAVA社区的${category?.name || '专题'}笔记。`,
+  })
 }
 
 export default async function CategoryPage({ params }: PageProps) {
@@ -54,9 +56,9 @@ export default async function CategoryPage({ params }: PageProps) {
         {/* 分类信息 */}
         <div className="mb-8">
           <nav className="text-sm text-gray-500 mb-4">
-            <Link href="/" className="hover:text-blue-600">首页</Link>
+            <Link href="/" className="hover:text-brand-600">首页</Link>
             {' '}/{' '}
-            <Link href="/categories" className="hover:text-blue-600">分类</Link>
+            <Link href="/categories" className="hover:text-brand-600">分类</Link>
             {' '}/{' '}
             <span className="text-gray-900 dark:text-gray-100">{category.name}</span>
           </nav>
@@ -88,4 +90,3 @@ export default async function CategoryPage({ params }: PageProps) {
     </div>
   )
 }
-

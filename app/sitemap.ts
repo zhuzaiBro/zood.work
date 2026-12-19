@@ -1,10 +1,10 @@
-import { MetadataRoute } from 'next'
+import type { MetadataRoute } from 'next'
+import { siteUrl } from '@/lib/site-positioning'
+import { interviewJobs } from '@/lib/interview-jobs'
+import { careerDirections } from '@/lib/career-directions'
 import { platformPublic } from '@/lib/platform/client'
 
 export const revalidate = 86400
-
-const BASE_URL = 'https://zood.work'
-const PAGE_SIZE = 1000
 
 type SitemapEntry = MetadataRoute.Sitemap[number]
 
@@ -16,77 +16,58 @@ type QuestionSitemapRow = { id: string; updated_at: string }
 type TagSitemapRow = { slug: string; created_at: string }
 type JobSitemapRow = { id: string; updated_at: string | null; last_synced_at: string | null }
 
-async function fetchAllPages<T>(
-  query: (
-    from: number,
-    to: number
-  ) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
-): Promise<T[]> {
-  const rows: T[] = []
-  let from = 0
-
-  while (true) {
-    const { data, error } = await query(from, from + PAGE_SIZE - 1)
-    if (error) throw error
-    if (!data?.length) break
-    rows.push(...data)
-    if (data.length < PAGE_SIZE) break
-    from += PAGE_SIZE
-  }
-
-  return rows
-}
-
 function toLastModified(value: string | null | undefined) {
   return value ? new Date(value) : new Date()
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: SitemapEntry[] = [
+    ...interviewJobs.filter(job => job.slug !== 'programmer').map(job => ({ url: `${siteUrl}/interview?role=${job.slug}` })),
+    ...careerDirections.map(({ slug }) => ({ url: `${siteUrl}/directions/${slug}` })),
     {
-      url: BASE_URL,
+      url: `${siteUrl}/`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1,
     },
     {
-      url: `${BASE_URL}/interview`,
+      url: `${siteUrl}/interview`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
-      url: `${BASE_URL}/courses`,
+      url: `${siteUrl}/courses`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.9,
     },
     {
-      url: `${BASE_URL}/jobs`,
+      url: `${siteUrl}/jobs`,
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 0.9,
     },
     {
-      url: `${BASE_URL}/jobs/agent`,
+      url: `${siteUrl}/jobs/agent`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.82,
     },
     {
-      url: `${BASE_URL}/resume-agent`,
+      url: `${siteUrl}/resume-agent`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.82,
     },
     {
-      url: `${BASE_URL}/categories`,
+      url: `${siteUrl}/categories`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
-      url: `${BASE_URL}/mock-interview`,
+      url: `${siteUrl}/mock-interview`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
@@ -115,49 +96,49 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const jobs = data.jobs ?? []
 
     const postPages: SitemapEntry[] = posts.map((post) => ({
-      url: `${BASE_URL}/posts/${post.slug}`,
+      url: `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
       lastModified: toLastModified(post.updated_at),
       changeFrequency: 'weekly',
       priority: 0.9,
     }))
 
     const categoryPages: SitemapEntry[] = categories.map((category) => ({
-      url: `${BASE_URL}/categories/${category.slug}`,
+      url: `${siteUrl}/categories/${encodeURIComponent(category.slug)}`,
       lastModified: toLastModified(category.created_at),
       changeFrequency: 'weekly',
       priority: 0.75,
     }))
 
     const coursePages: SitemapEntry[] = courses.map((course) => ({
-      url: `${BASE_URL}/learn?courseId=${course.id}`,
+      url: `${siteUrl}/learn?courseId=${course.id}`,
       lastModified: toLastModified(course.updated_at),
       changeFrequency: 'weekly',
       priority: 0.85,
     }))
 
     const collectionPages: SitemapEntry[] = collections.map((collection) => ({
-      url: `${BASE_URL}/interview/${collection.id}`,
+      url: `${siteUrl}/interview/${collection.id}`,
       lastModified: toLastModified(collection.updated_at),
       changeFrequency: 'weekly',
       priority: 0.85,
     }))
 
     const questionPages: SitemapEntry[] = questions.map((question) => ({
-      url: `${BASE_URL}/question/${question.id}`,
+      url: `${siteUrl}/question/${question.id}`,
       lastModified: toLastModified(question.updated_at),
       changeFrequency: 'weekly',
       priority: 0.8,
     }))
 
     const tagPages: SitemapEntry[] = tags.map((tag) => ({
-      url: `${BASE_URL}/interview?tag=${encodeURIComponent(tag.slug)}`,
+      url: `${siteUrl}/interview?tag=${encodeURIComponent(tag.slug)}`,
       lastModified: toLastModified(tag.created_at),
       changeFrequency: 'weekly',
       priority: 0.75,
     }))
 
     const jobPages: SitemapEntry[] = jobs.map((job) => ({
-      url: `${BASE_URL}/jobs/${job.id}`,
+      url: `${siteUrl}/jobs/${job.id}`,
       lastModified: toLastModified(job.updated_at ?? job.last_synced_at),
       changeFrequency: 'weekly',
       priority: 0.75,

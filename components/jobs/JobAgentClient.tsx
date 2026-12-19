@@ -58,7 +58,7 @@ export default function JobAgentClient() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-var(--site-header-height))] bg-[#f5f8fc] text-slate-900">
+    <div className="min-h-[calc(100vh-var(--site-header-height))] bg-zinc-50 text-slate-900">
       <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[0.65fr_1.35fr] lg:px-8 lg:py-10">
           <div>
             <h1 className="text-2xl font-bold text-slate-950">岗位助手</h1>
@@ -69,7 +69,7 @@ export default function JobAgentClient() {
                   key={item}
                   type="button"
                   onClick={() => void submit(item)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:border-blue-300 hover:text-blue-700"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:border-brand-300 hover:text-brand-700"
                 >
                   {item}
                 </button>
@@ -78,13 +78,13 @@ export default function JobAgentClient() {
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
                 href="/jobs"
-                className="inline-flex w-fit text-sm font-semibold text-blue-700 hover:underline"
+                className="inline-flex w-fit text-sm font-semibold text-brand-700 hover:underline"
               >
                 返回岗位广场 →
               </Link>
               <Link
                 href="/courses"
-                className="inline-flex w-fit text-sm font-semibold text-slate-600 hover:text-blue-700"
+                className="inline-flex w-fit text-sm font-semibold text-slate-600 hover:text-brand-700"
               >
                 去学习 Web3 / AI 课程 →
               </Link>
@@ -105,12 +105,12 @@ export default function JobAgentClient() {
                     <div
                       className={`max-w-[86%] whitespace-pre-wrap rounded-xl px-5 py-4 text-sm leading-7 ${
                         message.role === "user"
-                          ? "bg-blue-600 text-white"
+                          ? "bg-brand-600 text-white"
                           : "bg-slate-100 text-slate-800"
                       }`}
                     >
                       {message.content}
-                      {message.jobs?.map(job => <Link key={job.id} href={`/jobs/${job.id}`} className="mt-2 block font-medium text-blue-700 hover:underline">{job.title}{job.company ? ` · ${job.company}` : ""}</Link>)}
+                      {message.jobs?.map(job => <Link key={job.id} href={`/jobs/${job.id}`} className="mt-2 block font-medium text-brand-700 hover:underline">{job.title}{job.company ? ` · ${job.company}` : ""}</Link>)}
                     </div>
                   </div>
                 ))}
@@ -133,12 +133,12 @@ export default function JobAgentClient() {
                   required
                   maxLength={200}
                   placeholder="输入岗位或公司，例如 Solidity 远程"
-                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-blue-500"
+                  className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-brand-500"
                 />
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-lg bg-brand-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   发送
                 </button>

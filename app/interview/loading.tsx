@@ -4,7 +4,7 @@ import { LoadingFrame, ListRows } from '@/components/ui/LoadingLayout'
 
 export default function InterviewLoading() {
   return (
-    <LoadingFrame label="正在加载面试题库" className="min-h-screen bg-[#f5f8fc] pb-16">
+    <LoadingFrame label="正在加载面试题库" className="min-h-screen bg-zinc-50 pb-16">
       <div className="border-b border-slate-200 bg-white">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 sm:px-6 md:gap-x-3 md:gap-y-1 md:pb-0 lg:px-8 xl:grid-cols-[minmax(0,1fr)_minmax(180px,248px)_auto] xl:py-0">
           <Skeleton className="col-start-1 row-start-1 h-11 w-full max-w-48 md:hidden" />
@@ -20,7 +20,7 @@ export default function InterviewLoading() {
           <Skeleton className="h-7 w-60 sm:h-8" /><Skeleton className="h-9 w-72" />
         </div>
         <div className="grid overflow-hidden rounded-xl border border-slate-200 bg-white md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
-          <div className="dark-bones flex flex-col bg-[#102744] p-5 sm:p-7">
+          <div className="dark-bones flex flex-col bg-[#211012] p-5 sm:p-7">
             <Skeleton className="h-4 w-32" /><Skeleton className="mt-3 h-9 w-3/4" /><Skeleton className="mt-2 h-6 w-full" /><Skeleton className="mt-1 h-4 w-1/2 md:hidden" />
             <div className="mt-auto pt-5"><Skeleton className="h-11 w-28" /></div>
           </div>

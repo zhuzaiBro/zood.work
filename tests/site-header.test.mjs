@@ -52,7 +52,7 @@ test('the header does not show login while the session check is unresolved', () 
 
 test('the decorative full-screen dot grid is gone and header colors are real CSS', () => {
   const sources = [
-    'components/TronHeroSection.tsx',
+    'components/CommunityHero.tsx',
     'app/jobs/page.tsx',
     'app/jobs/[id]/page.tsx',
     'components/jobs/JobAgentClient.tsx',
@@ -62,11 +62,11 @@ test('the decorative full-screen dot grid is gone and header colors are real CSS
     const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
     assert.equal(/transparent(?:\s|_)1px/.test(text), false, file)
   }
-  const hero = readFileSync(new URL('../components/TronHeroSection.tsx', import.meta.url), 'utf8')
-  assert.match(hero, /pointTexture/)
-  assert.match(hero, /radial-gradient\(circle at 18% 22%/)
+  const hero = readFileSync(new URL('../components/CommunityHero.tsx', import.meta.url), 'utf8')
+  assert.match(hero, /\/brand\/tava-community\.png/)
+  assert.match(hero, /<h1[\s\S]*AI出海[\s\S]*增长运营/)
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8')
-  assert.match(css, /\.site-header-light[\s\S]*247 250 254 \/ 0\.88/)
-  assert.match(css, /\.site-header-dark[\s\S]*6 18 37 \/ 0\.82/)
+  assert.match(css, /\.site-header-light[\s\S]*255 255 255 \/ 0\.96/)
+  assert.match(css, /\.site-header-dark[\s\S]*12 9 10 \/ 0\.95/)
   assert.match(css, /\.site-header-hero[\s\S]*background-color: transparent/)
 })

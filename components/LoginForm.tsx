@@ -103,7 +103,7 @@ export default function LoginForm() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
             required
             disabled={isLoading}
           />
@@ -112,7 +112,7 @@ export default function LoginForm() {
         <div>
           <div className="mb-2 flex items-baseline justify-between gap-3">
             <label htmlFor="password" className="text-sm font-medium">密码</label>
-            {!isSignUp && <Link href="/forgot-password" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-300">忘记密码？</Link>}
+            {!isSignUp && <Link href="/forgot-password" className="text-sm font-medium text-brand-700 hover:underline dark:text-brand-300">忘记密码？</Link>}
           </div>
           <input
             id="password"
@@ -120,7 +120,7 @@ export default function LoginForm() {
             autoComplete={isSignUp ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
             required
             disabled={isLoading}
             minLength={6}
@@ -142,7 +142,7 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-blue-600 text-white py-3 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
+          className="w-full bg-brand-600 text-white py-3 rounded-lg hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
         >
           {isLoading ? '处理中...' : isSignUp ? '注册' : '登录'}
         </button>
@@ -155,7 +155,7 @@ export default function LoginForm() {
               setError('')
               setMessage('')
             }}
-            className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 text-sm"
+            className="text-brand-600 hover:text-brand-800 dark:text-brand-400 dark:hover:text-brand-300 text-sm"
           >
             {isSignUp ? '已有账户？点击登录' : '没有账户？点击注册'}
           </button>

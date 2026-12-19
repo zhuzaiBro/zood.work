@@ -1236,7 +1236,7 @@ export default function CoursePlayer({
           <p className="text-red-600 mb-4">{error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            className="px-4 py-2 bg-brand-600 text-white rounded-lg hover:bg-brand-700"
           >
             重试
           </button>
@@ -1250,7 +1250,7 @@ export default function CoursePlayer({
       <div className={styles.toolbar}>
         <Link
           href="/courses"
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 text-sm text-slate-600 transition hover:text-blue-700"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 text-sm text-slate-600 transition hover:text-brand-700"
           aria-label="返回课程列表"
         >
           <LeftOutlined className="text-xs" />
@@ -1261,14 +1261,14 @@ export default function CoursePlayer({
           {course?.title}
         </h1>
         {isCurrentDocumentOnly && (
-          <a href="#course-catalog" className="shrink-0 py-2 text-sm font-medium text-blue-700 lg:hidden">
+          <a href="#course-catalog" className="shrink-0 py-2 text-sm font-medium text-brand-700 lg:hidden">
             目录
           </a>
         )}
         {!isAuthenticated && !requiresLoginToWatch && (
           <Link
             href={loginHref}
-            className="hidden rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 sm:block"
+            className="hidden rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700 sm:block"
           >
             登录后看视频
           </Link>
@@ -1282,7 +1282,7 @@ export default function CoursePlayer({
           <button
             type="button"
             onClick={handleOpenPurchaseModal}
-            className="shrink-0 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            className="shrink-0 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"
           >
             立即购买{coursePrice > 0 ? ` ¥${coursePrice}` : ""}
           </button>
@@ -1360,7 +1360,7 @@ export default function CoursePlayer({
                     <button
                       type="button"
                       onClick={handleStartPlayback}
-                      className="absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-blue-600 shadow-lg transition hover:scale-105 hover:bg-white focus-visible:outline-blue-400 sm:size-14"
+                      className="absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-brand-600 shadow-lg transition hover:scale-105 hover:bg-white focus-visible:outline-brand-400 sm:size-14"
                       aria-label="播放当前视频"
                     >
                       <svg className="ml-1 size-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
@@ -1378,12 +1378,12 @@ export default function CoursePlayer({
                         <button
                           type="button"
                           onClick={handleOpenPurchaseModal}
-                          className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold hover:bg-blue-500"
+                          className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold hover:bg-brand-500"
                         >
                           立即购买{coursePrice > 0 ? ` ¥${coursePrice}` : ""}
                         </button>
                       ) : (
-                        <Link href={loginHref} className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold hover:bg-blue-500">
+                        <Link href={loginHref} className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold hover:bg-brand-500">
                           {requiresLoginToWatch ? "去登录" : "登录后开通"}
                         </Link>
                       )}
@@ -1421,7 +1421,7 @@ export default function CoursePlayer({
                     disabled={!previousLesson}
                     aria-label="上一节"
                     title={previousLesson?.title}
-                    className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3"
+                    className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 text-sm font-medium text-slate-700 transition hover:border-brand-200 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3"
                   >
                     <LeftOutlined className="text-xs" />
                     <span className={styles.stepLabel}>上一节</span>
@@ -1432,7 +1432,7 @@ export default function CoursePlayer({
                     disabled={!nextLesson}
                     aria-label="下一节"
                     title={nextLesson?.title}
-                    className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg bg-blue-600 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3"
+                    className="inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg bg-brand-600 text-sm font-medium text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:px-3"
                   >
                     <span className={styles.stepLabel}>下一节</span>
                     <RightOutlined className="text-xs" />
@@ -1454,7 +1454,7 @@ export default function CoursePlayer({
                     onClick={() => setActiveTab(tab.id)}
                     className={`border-b-2 text-sm font-semibold transition ${
                       activeTab === tab.id
-                        ? "border-blue-600 text-blue-700"
+                        ? "border-brand-600 text-brand-700"
                         : "border-transparent text-slate-500 hover:text-slate-900"
                     }`}
                   >
@@ -1466,7 +1466,7 @@ export default function CoursePlayer({
             <button
               type="button"
               onClick={() => setIsSidebarCollapsed((value) => !value)}
-              className={`h-9 items-center justify-center gap-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-700 lg:flex lg:w-9 ${
+              className={`h-9 items-center justify-center gap-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-brand-700 lg:flex lg:w-9 ${
                 isSidebarCollapsed ? "flex w-full" : "hidden"
               }`}
               aria-expanded={!isSidebarCollapsed}
@@ -1488,7 +1488,7 @@ export default function CoursePlayer({
                   aria-current={currentLesson?.id === lesson.id ? "step" : undefined}
                   aria-label={lesson.title}
                   title={lesson.title}
-                  className="size-9 shrink-0 rounded-lg text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-100 aria-[current=step]:bg-blue-600 aria-[current=step]:text-white"
+                  className="size-9 shrink-0 rounded-lg text-xs font-medium tabular-nums text-slate-600 hover:bg-slate-100 aria-[current=step]:bg-brand-600 aria-[current=step]:text-white"
                 >
                   {String(lessonOffset + index + 1).padStart(2, "0")}
                 </button>
@@ -1517,7 +1517,7 @@ export default function CoursePlayer({
                     value={selectedChapter}
                     onChange={(event) => handleChapterFilterChange(event.target.value)}
                     aria-label="筛选章节"
-                    className="h-8 w-full cursor-pointer appearance-none truncate rounded-md border border-slate-200 bg-white pl-2.5 pr-7 text-xs font-medium text-slate-700 hover:border-blue-300 focus-visible:outline-blue-600"
+                    className="h-8 w-full cursor-pointer appearance-none truncate rounded-md border border-slate-200 bg-white pl-2.5 pr-7 text-xs font-medium text-slate-700 hover:border-brand-300 focus-visible:outline-brand-600"
                   >
                     <option value="all">全部章节</option>
                     {chapters.map((chapter) => (
@@ -1556,8 +1556,8 @@ export default function CoursePlayer({
                           title={lesson.title}
                           className={`flex min-h-11 w-full items-center gap-2.5 border-l-[3px] py-2.5 pl-3 pr-4 text-left text-sm transition ${
                             active
-                              ? "border-blue-600 bg-blue-50 font-medium text-blue-700"
-                              : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-blue-700"
+                              ? "border-brand-600 bg-brand-50 font-medium text-brand-700"
+                              : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-brand-700"
                           }`}
                         >
                           <span className={`w-5 shrink-0 text-center tabular-nums ${active ? "text-base" : "text-xs text-slate-500"}`}>
@@ -1566,7 +1566,7 @@ export default function CoursePlayer({
                           <span className="line-clamp-2 min-w-0 flex-1 break-words">
                             {lesson.title.startsWith(number + ". ") ? lesson.title.slice(number.length + 2) : lesson.title}
                           </span>
-                          <span className={`flex shrink-0 items-center gap-1.5 text-xs tabular-nums ${active ? "text-blue-600" : "text-slate-500"}`}>
+                          <span className={`flex shrink-0 items-center gap-1.5 text-xs tabular-nums ${active ? "text-brand-600" : "text-slate-500"}`}>
                             {documentOnly ? "文档" : lessonDuration(lesson)}
                             {lesson.isFree && isPaidCourse && !documentOnly && <span className="text-emerald-700">试听</span>}
                             {!documentOnly && lesson.coursewareUrl && <PaperClipOutlined aria-label="课件" />}
@@ -1599,7 +1599,7 @@ export default function CoursePlayer({
                     onClick={() => setLearningWorkspaceTab(tab.id)}
                     className={`border-b-2 py-3 text-sm font-semibold transition ${
                       learningWorkspaceTab === tab.id
-                        ? "border-blue-600 text-blue-700"
+                        ? "border-brand-600 text-brand-700"
                         : "border-transparent text-slate-500 hover:text-slate-900"
                     }`}
                   >
@@ -1617,7 +1617,7 @@ export default function CoursePlayer({
                     target="_blank"
                     rel="noreferrer"
                     download
-                    className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                    className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"
                   >
                     下载课件
                   </a>
@@ -1670,7 +1670,7 @@ export default function CoursePlayer({
             <div className="border-b border-gray-100 px-6 py-5">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-blue-600">付费课程咨询</p>
+                  <p className="text-sm font-semibold text-brand-600">付费课程咨询</p>
                   <h2 className="mt-1 text-2xl font-bold text-gray-950">提交购买意向</h2>
                   <p className="mt-2 text-sm leading-6 text-gray-500">
                     目前暂未接入线上支付，提交后我会主动联系你完成支付和开通。
@@ -1690,7 +1690,7 @@ export default function CoursePlayer({
             </div>
 
             <div className="space-y-4 px-6 py-5">
-              <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+              <div className="rounded-xl border border-brand-100 bg-brand-50 px-4 py-3">
                 <p className="text-sm font-semibold text-gray-900">{course?.title}</p>
                 <p className="mt-1 text-sm text-gray-600">
                   课程价格：{coursePrice > 0 ? `¥${coursePrice}` : "待确认"}
@@ -1703,7 +1703,7 @@ export default function CoursePlayer({
                   value={purchasePhone}
                   onChange={(event) => setPurchasePhone(event.target.value)}
                   placeholder="请输入手机号"
-                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
                 />
               </label>
 
@@ -1713,7 +1713,7 @@ export default function CoursePlayer({
                   value={purchaseWechat}
                   onChange={(event) => setPurchaseWechat(event.target.value)}
                   placeholder="请输入微信号"
-                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
                 />
               </label>
 
@@ -1724,7 +1724,7 @@ export default function CoursePlayer({
                   onChange={(event) => setPurchaseNote(event.target.value)}
                   placeholder="可填写想咨询的问题、方便联系的时间等"
                   rows={3}
-                  className="mt-2 w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                  className="mt-2 w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
                 />
               </label>
 
@@ -1754,7 +1754,7 @@ export default function CoursePlayer({
                 type="button"
                 onClick={handleSubmitPurchaseRequest}
                 disabled={isSubmittingPurchase}
-                className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isSubmittingPurchase ? "提交中..." : "提交购买意向"}
               </button>

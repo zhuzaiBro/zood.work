@@ -3,7 +3,7 @@ import { LoadingFrame, TextLines } from '@/components/ui/LoadingLayout'
 
 export default function JobDetailLoading() {
   return (
-    <LoadingFrame label="正在加载岗位详情" className="min-h-screen bg-[#f5f8fc]">
+    <LoadingFrame label="正在加载岗位详情" className="min-h-screen bg-zinc-50">
       <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
         <Skeleton className="mb-4 h-7 w-28" />
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">

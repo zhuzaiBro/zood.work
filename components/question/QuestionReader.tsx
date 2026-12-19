@@ -28,7 +28,7 @@ export default function QuestionReader({ data, access }: ReaderProps) {
   const collectionQuestionCount = navigation?.count ?? 0;
 
   return (
-    <div className="min-h-screen mt-[-5rem] bg-gray-50 pt-32 pb-12 bg-gradient-to-b from-blue-50 to-gray-50">
+    <div className="min-h-screen mt-[-5rem] bg-gray-50 pt-32 pb-12 bg-zinc-50">
       <div className="container mx-auto px-4 max-w-[1400px]">
         <div className="flex flex-col lg:flex-row gap-6">
 
@@ -86,7 +86,7 @@ export default function QuestionReader({ data, access }: ReaderProps) {
                     sharePath={`/question/${question.id}`}
                     title={question.title}
                     collectionId={question.collection_id}
-                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 font-semibold text-gray-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                    className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 font-semibold text-gray-600 shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
                   />
                 </div>
 
@@ -100,7 +100,7 @@ export default function QuestionReader({ data, access }: ReaderProps) {
                     {previousQuestion ? (
                       <Link
                         href={`/question/${previousQuestion.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-600 shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
                       >
                         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -119,7 +119,7 @@ export default function QuestionReader({ data, access }: ReaderProps) {
                     {nextQuestion ? (
                       <Link
                         href={`/question/${nextQuestion.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700"
                       >
                         下一题
                         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -141,10 +141,7 @@ export default function QuestionReader({ data, access }: ReaderProps) {
               <QuestionAnswerPanel canHide={!access && Boolean(question.content)}>
                 <div className="question-prose prose prose-slate max-w-none relative">
                 {access ? (
-                  <div className="py-24 px-6 text-center bg-gray-50 rounded-xl border border-gray-200 flex flex-col items-center justify-center relative overflow-hidden">
-                    {/* 背景装饰 */}
-                    <div className="absolute inset-0 opacity-5 pointer-events-none bg-[url('/zood.jpg')] bg-cover bg-center filter blur-sm"></div>
-
+                  <div className="py-24 px-6 text-center bg-gradient-to-b from-zinc-50 to-brand-50 rounded-xl border border-gray-200 flex flex-col items-center justify-center relative overflow-hidden">
                     <div className="relative z-10 max-w-md mx-auto">
                       <div className="w-16 h-16 mx-auto mb-6 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full flex items-center justify-center shadow-lg text-white text-3xl">
                         🔒
@@ -164,7 +161,7 @@ export default function QuestionReader({ data, access }: ReaderProps) {
                       {access === 'login' ? (
                         <Link
                           href="/login"
-                          className="inline-flex items-center justify-center px-8 py-3 bg-blue-600 text-white font-bold rounded-full hover:bg-blue-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                          className="inline-flex items-center justify-center px-8 py-3 bg-brand-600 text-white font-bold rounded-full hover:bg-brand-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                         >
                           立即登录
                         </Link>
@@ -210,9 +207,9 @@ export default function QuestionReader({ data, access }: ReaderProps) {
                 {previousQuestion ? (
                   <Link
                     href={`/question/${previousQuestion.id}`}
-                    className="group rounded-xl border border-gray-100 bg-gray-50/70 p-4 transition-colors hover:border-blue-200 hover:bg-blue-50"
+                    className="group rounded-xl border border-gray-100 bg-gray-50/70 p-4 transition-colors hover:border-brand-200 hover:bg-brand-50"
                   >
-                    <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-500 group-hover:text-blue-700">
+                    <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-500 group-hover:text-brand-700">
                       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                       </svg>
@@ -231,9 +228,9 @@ export default function QuestionReader({ data, access }: ReaderProps) {
                 {nextQuestion ? (
                   <Link
                     href={`/question/${nextQuestion.id}`}
-                    className="group rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-right transition-colors hover:border-blue-300 hover:bg-blue-100"
+                    className="group rounded-xl border border-brand-100 bg-brand-50/70 p-4 text-right transition-colors hover:border-brand-300 hover:bg-brand-100"
                   >
-                    <div className="mb-2 flex items-center justify-end gap-2 text-sm font-semibold text-blue-600">
+                    <div className="mb-2 flex items-center justify-end gap-2 text-sm font-semibold text-brand-600">
                       下一题
                       <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

@@ -21,32 +21,44 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Header surfaces. Tailwind drops opacity modifiers that are not on its
-   scale (`/82`, `/88`, `/96`), so these colors live in real CSS. */
-.site-header-light {
-  background-color: rgb(247 250 254 / 0.88);
-  box-shadow: 0 14px 34px rgb(148 163 184 / 0.08);
+.site-header-light,
+.site-header-drawer {
+  color: #18181b;
+  background-color: rgb(255 255 255 / 0.96);
+  box-shadow: 0 1px 0 rgb(24 24 27 / 8%);
+  backdrop-filter: blur(12px);
+}
+
+.site-header-hero,
+.site-header-dark {
+  color: white;
 }
 
 .site-header-hero {
   background-color: transparent;
-  border-color: transparent;
-  box-shadow: none;
 }
 
 .site-header-dark {
-  background-color: rgb(6 18 37 / 0.82);
-  border-bottom: 1px solid rgb(117 192 247 / 0.1);
-  box-shadow: 0 18px 60px rgb(0 0 0 / 0.28);
-}
-
-.site-header-drawer {
-  background-color: rgb(247 250 254 / 0.96);
-  box-shadow: 0 18px 40px rgb(148 163 184 / 0.14);
+  background-color: rgb(12 9 10 / 0.95);
+  backdrop-filter: blur(12px);
 }
 
 .site-header-login {
-  background-color: rgb(255 255 255 / 0.88);
+  border-color: rgb(255 255 255 / 45%);
+  color: white;
+}
+
+.site-header-light .site-header-login,
+.site-header-drawer .site-header-login {
+  background-color: #18181b;
+  color: white;
+  border-color: transparent;
+}
+
+.site-header-login:hover,
+.site-header-light .site-header-login:hover,
+.site-header-drawer .site-header-login:hover {
+  @apply bg-brand-600 border-brand-600;
 }
 
 @layer utilities {
@@ -102,56 +114,14 @@ body {
     }
   }
 
-  .header-text-stroke {
-    -webkit-text-stroke: 0.35px rgb(8 22 45 / 0.72);
-    text-shadow:
-      0 0 10px rgb(117 192 247 / 0.22),
-      0 1px 0 rgb(2 8 23 / 0.48);
-  }
 }
 
 /* 文章富文本样式优化 */
 @layer components {
-  /* 站点标题：拉丁文用 Micro 5 像素体，中文自动回退到 Noto Sans SC */
-  .site-logo {
-    @apply inline-flex items-baseline gap-0.5;
-    line-height: 1.1;
-    -webkit-font-smoothing: antialiased;
-    text-shadow:
-      1px 0 0 rgb(30 64 175 / 0.25),
-      0 1px 0 rgb(30 64 175 / 0.2),
-      1px 1px 0 rgb(37 99 235 / 0.15);
-    transition:
-      color 0.2s ease,
-      text-shadow 0.2s ease;
-  }
-
-  .site-logo-latin {
-    font-family: var(--font-site-logo-latin), ui-monospace, monospace;
-    font-weight: 400;
-    letter-spacing: 0.06em;
-  }
-
-  .site-logo-cjk {
-    font-family: 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    /* 与 Micro 5 大写视觉高度略对齐 */
-    font-size: 0.88em;
-    transform: translateY(0.04em);
-  }
-
-  .site-logo:hover {
-    text-shadow:
-      1px 0 0 rgb(56 189 248 / 0.35),
-      0 1px 0 rgb(125 211 252 / 0.3),
-      1px 1px 0 rgb(96 165 250 / 0.25);
-  }
-
   /* 标题样式 */
   .prose h1 {
     @apply text-4xl font-extrabold mt-8 mb-6 text-gray-900 dark:text-gray-100;
-    @apply border-b-4 border-blue-500 pb-3;
+    @apply border-b-4 border-brand-500 pb-3;
   }
   
   .prose h2 {
@@ -165,7 +135,7 @@ body {
   }
   
   .prose h3::before {
-    @apply content-[''] absolute left-0 top-1 bottom-1 w-1 bg-blue-500 rounded;
+    @apply content-[''] absolute left-0 top-1 bottom-1 w-1 bg-brand-500 rounded;
   }
   
   .prose h4 {
@@ -187,12 +157,12 @@ body {
   }
   
   .prose:not(.document-prose) thead {
-    @apply bg-gradient-to-r from-blue-500 to-blue-600 text-white;
+    @apply bg-gradient-to-r from-brand-500 to-brand-600 text-white;
   }
   
   .prose:not(.document-prose) thead th {
     @apply px-6 py-4 text-left font-semibold uppercase tracking-wider;
-    @apply border-b-2 border-blue-700;
+    @apply border-b-2 border-brand-700;
   }
   
   .prose:not(.document-prose) tbody tr {
@@ -214,15 +184,15 @@ body {
 
   /* 引用块样式 */
   .prose blockquote {
-    @apply border-l-4 border-blue-500 pl-4 py-2 my-6;
-    @apply bg-blue-50 dark:bg-blue-900/20 rounded-r-lg;
+    @apply border-l-4 border-brand-500 pl-4 py-2 my-6;
+    @apply bg-brand-50 dark:bg-brand-900/20 rounded-r-lg;
     @apply italic text-gray-700 dark:text-gray-300;
   }
 
   /* 链接样式 */
   .prose a {
-    @apply text-blue-600 dark:text-blue-400 underline decoration-2 underline-offset-2;
-    @apply hover:text-blue-700 dark:hover:text-blue-300 transition-colors;
+    @apply text-brand-600 dark:text-brand-400 underline decoration-2 underline-offset-2;
+    @apply hover:text-brand-700 dark:hover:text-brand-300 transition-colors;
   }
 
   /* 列表样式 - Obsidian 风格 */
@@ -250,7 +220,7 @@ body {
   .prose ul > li::before {
     content: '';
     @apply absolute left-0 top-[0.6em] w-1.5 h-1.5 rounded-full;
-    @apply bg-blue-500;
+    @apply bg-brand-500;
   }
   
   /* 垂直连接线 */
@@ -274,7 +244,7 @@ body {
   .prose ol > li::before {
     content: counter(item) '.';
     @apply absolute left-0 top-0 font-semibold;
-    @apply text-blue-600 dark:text-blue-400;
+    @apply text-brand-600 dark:text-brand-400;
   }
   
   /* 有序列表垂直连接线 */
@@ -540,14 +510,14 @@ body {
   }
 
   .document-prose a {
-    @apply font-medium text-[#1f6feb] underline decoration-[#1f6feb]/30 decoration-2 underline-offset-4 transition-colors hover:text-[#1a5fd0];
+    @apply font-medium text-brand-600 underline decoration-brand-600/30 decoration-2 underline-offset-4 transition-colors hover:text-brand-700;
   }
 }
 
 /* 暗色模式下的表格特殊优化 */
 @media (prefers-color-scheme: dark) {
   .prose:not(.document-prose) thead {
-    @apply bg-gradient-to-r from-blue-600 to-blue-700;
+    @apply bg-gradient-to-r from-brand-600 to-brand-700;
   }
   
   .prose:not(.document-prose) tbody td {
@@ -645,7 +615,7 @@ body {
   }
 
   .course-card-stroke-accent {
-    color: #bae6fd;
+    color: #ffc9c6;
     text-shadow:
       0 0 1px rgba(0, 0, 0, 1),
       0 1px 2px rgba(0, 0, 0, 0.95),
@@ -657,8 +627,8 @@ body {
 }
 
 /* Set the shimmer contrast from the visible panel. */
-.route-loading .animate-shimmer { max-width: 100%; background-image: linear-gradient(90deg,#edf1f6 25%,#f7f9fc 50%,#edf1f6 75%); }
-.dark-bones .animate-shimmer { background-image: linear-gradient(90deg,#14263e 25%,#20344d 50%,#14263e 75%); }
+.route-loading .animate-shimmer { max-width: 100%; background-image: linear-gradient(90deg,#eeeef0 25%,#fafafa 50%,#eeeef0 75%); }
+.dark-bones .animate-shimmer { background-image: linear-gradient(90deg,#271e20 25%,#49363a 50%,#271e20 75%); }
 @media (prefers-color-scheme: dark) {
   .route-loading .auth-loading .animate-shimmer { background-image: linear-gradient(90deg,#334155 25%,#475569 50%,#334155 75%); }
 }

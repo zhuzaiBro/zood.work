@@ -3,7 +3,7 @@ import { LoadingFrame } from '@/components/ui/LoadingLayout'
 
 export default function AgentLoading() {
   return (
-    <LoadingFrame label="正在加载岗位助手" className="min-h-screen bg-[#f5f8fc]">
+    <LoadingFrame label="正在加载岗位助手" className="min-h-screen bg-zinc-50">
       <div className="mx-auto grid max-w-6xl items-start gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[0.65fr_1.35fr] lg:px-8 lg:py-10">
         <div>
           <Skeleton className="h-8 w-24" /><Skeleton className="mt-3 h-7 w-full" />

@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site-positioning';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -19,14 +20,12 @@ async function getDirection(params: PageProps['params']) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { role: title, intro: description, scene, sceneAlt, slug } = await getDirection(params);
-  const url = '/directions/' + slug;
-  return {
+  return pageMetadata({
+    path: '/directions/' + slug,
     title,
     description,
-    alternates: { canonical: url },
-    openGraph: { title, description, url, images: [{ url: scene, width: 720, height: 480, alt: sceneAlt }] },
-    twitter: { card: 'summary_large_image', title, description, images: [scene] },
-  };
+    image: { url: scene, width: 720, height: 480, alt: sceneAlt },
+  });
 }
 
 function ProductPage() {
@@ -109,15 +108,15 @@ function ProductQuestions() {
       <div className="divide-y divide-slate-200 border-y border-slate-200">
         {buyerQuestions.map((item, index) => (
           <details key={item.question} name="buyer-question" open={index === 0} className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded py-4 text-slate-950 focus-visible:outline-2 focus-visible:outline-blue-700 [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded py-4 text-slate-950 focus-visible:outline-2 focus-visible:outline-brand-700 [&::-webkit-details-marker]:hidden">
               <span><span className="block font-semibold">{item.question}</span><span lang="en" className="block text-sm text-slate-600">{item.englishQuestion}</span></span>
-              <span aria-hidden="true" className="text-2xl font-light leading-none text-blue-700 group-open:hidden">+</span>
-              <span aria-hidden="true" className="hidden text-2xl font-light leading-none text-blue-700 group-open:inline">−</span>
+              <span aria-hidden="true" className="text-2xl font-light leading-none text-brand-700 group-open:hidden">+</span>
+              <span aria-hidden="true" className="hidden text-2xl font-light leading-none text-brand-700 group-open:inline">−</span>
             </summary>
             <div className="space-y-2 pb-5">
               <p>{item.answer}</p>
               <p lang="en" className="text-slate-600">{item.englishAnswer}</p>
-              <blockquote className="mt-3 border-l-2 border-sky-300 pl-3 text-sm text-slate-600">手册 · {item.section}<span className="mt-1 block text-slate-700">{item.note}</span></blockquote>
+              <blockquote className="mt-3 border-l-2 border-brand-300 pl-3 text-sm text-slate-600">手册 · {item.section}<span className="mt-1 block text-slate-700">{item.note}</span></blockquote>
             </div>
           </details>
         ))}
@@ -138,7 +137,7 @@ export default async function CareerDirectionPage({ params }: PageProps) {
   const Content = sampleContents[example.slug];
   return (
     <div className="mx-auto max-w-6xl px-5 pb-16 pt-5 text-slate-800 sm:px-8 sm:pt-8">
-      <Link href="/#career-directions" className="inline-flex min-h-11 items-center gap-2 rounded text-sm font-medium text-slate-600 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-blue-700">
+      <Link href="/#career-directions" className="inline-flex min-h-11 items-center gap-2 rounded text-sm font-medium text-slate-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-700">
         <span aria-hidden="true">←</span> 返回首页选方向
       </Link>
       <header className="mb-7 mt-3 border-b border-slate-200 pb-7 sm:mb-9 sm:pb-9">
@@ -151,7 +150,7 @@ export default async function CareerDirectionPage({ params }: PageProps) {
       </header>
       <section id="work-example" aria-labelledby="example-title" className="grid scroll-mt-[calc(var(--site-header-height)+1rem)] items-start gap-6 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-10">
         <div className="min-w-0 lg:sticky lg:top-[calc(var(--site-header-height)+1.5rem)]">
-          <p className="text-sm font-semibold text-blue-700">原创教学作品示例</p>
+          <p className="text-sm font-semibold text-brand-700">原创教学作品示例</p>
           <h2 id="example-title" className="mb-4 mt-2 text-2xl font-bold leading-tight tracking-tight text-slate-950 sm:text-3xl">{example.title}</h2>
           <Image src={example.image} alt={example.alt} width={1080} height={720}
             sizes="(min-width: 1024px) 425px, (min-width: 640px) 640px, 100vw"
@@ -160,7 +159,7 @@ export default async function CareerDirectionPage({ params }: PageProps) {
         <article aria-labelledby="example-title" className="min-w-0 rounded-2xl border border-slate-200 bg-white px-5 py-6 text-base leading-7 sm:px-8 sm:py-8">
           <Content />
           <div className="mt-6 border-t border-slate-200 pt-3">
-            <Link href={direction.practiceHref} className="inline-flex min-h-11 items-center gap-2 rounded font-semibold text-blue-700 hover:underline focus-visible:outline-2 focus-visible:outline-blue-700">
+            <Link href={direction.practiceHref} className="inline-flex min-h-11 items-center gap-2 rounded font-semibold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-700">
               {direction.practice}<span aria-hidden="true">→</span>
             </Link>
           </div>

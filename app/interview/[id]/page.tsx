@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site-positioning';
 import { commercePlatformFor } from '@/lib/interview/commercePlatforms';
 import CommercePracticeLabel from '@/components/interview/CommercePracticeLabel';
 import { notFound } from 'next/navigation';
@@ -10,6 +11,16 @@ import QuestionCollectionBrowser, { type CollectionQuestionItem } from '@/compon
 
 export const revalidate = 300;
 export const dynamic = 'force-static';
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { collection } = await getCollectionPageData(id).catch(() => ({ collection: null }));
+  return pageMetadata({
+    path: `/interview/${encodeURIComponent(id)}`,
+    title: collection?.title || '面试题集',
+    description: collection?.description || '按岗位练习面试题，查看参考回答和追问。',
+  });
+}
 
 export default async function CollectionPage({
   params,
@@ -48,9 +59,9 @@ export default async function CollectionPage({
   const firstQuestion = browserQuestions[0] ?? null;
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#f8fbff_0%,#f3f7fc_34%,#f6f8fb_100%)] pb-12">
+    <div className="min-h-screen bg-zinc-50 pb-12">
       {/* Header */}
-      <div className="bg-[linear-gradient(180deg,#f8fbff_0%,#f3f7fc_34%,#f6f8fb_100%)] pt-20 mt-[-5rem]">
+      <div className="bg-zinc-50 pt-20 mt-[-5rem]">
         <div className="container mx-auto px-4 py-8">
           <div className="mb-8">
             <Link href="/interview" className="inline-flex items-center text-gray-500 hover:text-gray-900 transition-colors">
@@ -62,7 +73,7 @@ export default async function CollectionPage({
           </div>
 
           <div className="flex flex-col md:flex-row gap-6 items-start">
-            <div className="w-24 h-24 flex-shrink-0 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 flex items-center justify-center overflow-hidden border border-gray-100 shadow-inner">
+            <div className="w-24 h-24 flex-shrink-0 rounded-2xl bg-gradient-to-br from-brand-50 to-zinc-50 flex items-center justify-center overflow-hidden border border-gray-100 shadow-inner">
               {icon ? (
                 icon.startsWith('http') || icon.startsWith('/') ? (
                   <Image
@@ -76,7 +87,7 @@ export default async function CollectionPage({
                   <span className="text-4xl">{icon}</span>
                 )
               ) : (
-                <div className="w-full h-full bg-blue-100" />
+                <div className="w-full h-full bg-brand-100" />
               )}
             </div>
             
@@ -89,7 +100,7 @@ export default async function CollectionPage({
               
               <div className="flex flex-wrap gap-3">
                 {firstQuestion ? (
-                  <Link href={`/question/${firstQuestion.id}`} className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow">
+                  <Link href={`/question/${firstQuestion.id}`} className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 font-semibold text-white shadow-sm transition hover:bg-brand-700 hover:shadow">
                     开始刷题
                     <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
                   </Link>

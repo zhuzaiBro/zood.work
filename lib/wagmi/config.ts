@@ -11,7 +11,7 @@ const connectors = connectorsForWallets(
     },
   ],
   {
-    appName: '水煮油条君',
+    appName: 'TAVA社区',
     projectId: '00000000000000000000000000000000',
   }
 )

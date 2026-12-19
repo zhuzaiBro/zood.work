@@ -105,7 +105,7 @@ export default function QuestionToc({ toc }: QuestionTocProps) {
                   onClick={() => handleClick(item.id)}
                   className={`w-full rounded-md border-l-2 py-1.5 pr-2 text-left transition-colors ${
                     isActive
-                      ? 'border-blue-500 bg-blue-50 font-medium text-blue-600'
+                      ? 'border-brand-500 bg-brand-50 font-medium text-brand-600'
                       : 'border-transparent text-gray-500 hover:border-gray-200 hover:bg-gray-50 hover:text-gray-900'
                   }`}
                   style={{ paddingLeft: `${(item.level - 1) * 10 + 10}px` }}

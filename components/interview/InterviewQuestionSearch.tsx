@@ -49,7 +49,7 @@ export default function InterviewQuestionSearch({ initialQuery = '' }: { initial
   };
 
   return (
-    <form role="search" className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3.5 text-slate-400 shadow-sm transition focus-within:border-sky-400 focus-within:ring-2 focus-within:ring-sky-100" onSubmit={(event) => {
+    <form role="search" className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3.5 text-slate-400 shadow-sm transition focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100" onSubmit={(event) => {
       event.preventDefault();
       if (!composing.current) search(value);
     }}>
@@ -66,7 +66,7 @@ export default function InterviewQuestionSearch({ initialQuery = '' }: { initial
         onChange={(event) => { setValue(event.target.value); schedule(event.target.value); }}
       />
       {value && (
-        <button type="button" className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-sky-500" aria-label="清除搜索" onClick={() => {
+        <button type="button" className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand-500" aria-label="清除搜索" onClick={() => {
           setValue('');
           search('');
           input.current?.focus();
@@ -105,8 +105,8 @@ export function InterviewSearchResults({ query }: { query: string }) {
       {status === 'error' && <p className="break-words px-5 py-12 text-center text-sm text-slate-600" role="alert">搜索暂时不可用，请稍后再试。</p>}
       {status === 'done' && !results.length && <p className="break-words px-5 py-12 text-center text-sm text-slate-600">没有找到与「{query}」相关的题目，试试更短的关键词。</p>}
       {results.map((question) => (
-        <Link key={question.id} href={`/question/${question.id}`} className="group block border-b border-slate-100 px-4 py-4 transition-colors last:border-b-0 hover:bg-sky-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 sm:px-5">
-          <h3 className="break-words text-base font-bold text-slate-950 group-hover:text-sky-700">{question.title}</h3>
+        <Link key={question.id} href={`/question/${question.id}`} className="group block border-b border-slate-100 px-4 py-4 transition-colors last:border-b-0 hover:bg-brand-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 sm:px-5">
+          <h3 className="break-words text-base font-bold text-slate-950 group-hover:text-brand-700">{question.title}</h3>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
             {question.is_vip && <strong className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">VIP</strong>}
             <span>{question.difficulty || '难度未知'}</span>

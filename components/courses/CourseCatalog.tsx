@@ -55,7 +55,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
   const lessonCount = courses.reduce((sum, course) => sum + course.lessonCount, 0);
 
   return (
-    <div className="min-h-screen bg-[linear-gradient(180deg,#f8fbff_0%,#f1f6fb_34%,#f7f9fc_100%)] pb-16">
+    <div className="min-h-screen bg-zinc-50 pb-16">
       <section className="border-b border-slate-200/70 bg-white/65">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
           <h1 className="sr-only">学习与实战</h1>
@@ -70,7 +70,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="搜索课程、分类或标签"
-                className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-100"
+                className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-4 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
               />
             </div>
             <div className="grid grid-cols-4 gap-1 rounded-lg border border-slate-200 bg-slate-100/80 p-1 lg:flex" role="group" aria-label="课程状态与价格">
@@ -100,7 +100,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                     setCategory(name);
                     if (tag && name && !courses.some(course => course.category === name && course.tags.includes(tag))) setTag('');
                   }}
-                  className={`min-h-9 rounded-md px-3 text-sm font-medium focus-visible:outline-blue-600 ${category === name ? 'bg-sky-100 text-sky-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
+                  className={`min-h-9 rounded-md px-3 text-sm font-medium focus-visible:outline-brand-600 ${category === name ? 'bg-brand-100 text-brand-800' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}>
                   {name || '全部分类'}
                 </button>
               ))}
@@ -108,7 +108,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
             <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
               <label htmlFor="course-skill-tag">技能标签</label>
               <select id="course-skill-tag" value={tag} onChange={event => setTag(event.target.value)}
-                className="h-9 max-w-52 rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 focus-visible:outline-blue-600">
+                className="h-9 max-w-52 rounded-md border border-slate-200 bg-white px-2.5 text-sm font-medium text-slate-700 focus-visible:outline-brand-600">
                 <option value="">全部标签</option>
                 {tags.map(name => <option key={name} value={name}>{name}</option>)}
               </select>
@@ -131,7 +131,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                 setCategory('');
                 setTag('');
               }}
-              className="text-sm font-semibold text-sky-700 hover:text-sky-900"
+              className="text-sm font-semibold text-brand-700 hover:text-brand-900"
             >
               清除筛选
             </button>
@@ -144,12 +144,12 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
               const learningTime = formatLearningTime(course.totalDuration);
               const available = course.lessonCount > 0;
               return (
-                <article key={course.id} className="group relative flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:border-sky-200 hover:shadow-[0_16px_34px_rgba(15,23,42,0.09)] focus-within:ring-2 focus-within:ring-sky-500">
+                <article key={course.id} className="group relative flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)] transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-[0_16px_34px_rgba(15,23,42,0.09)] focus-within:ring-2 focus-within:ring-brand-500">
                     <div className="relative aspect-[16/9] overflow-hidden bg-slate-100">
                       {course.cover_image_url ? (
                         <Image src={course.cover_image_url} alt={course.title} fill unoptimized sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition duration-500 group-hover:scale-[1.03]" />
                       ) : (
-                        <div className="flex h-full items-center justify-center bg-[linear-gradient(135deg,#e0f2fe,#dbeafe_52%,#ecfeff)] text-sky-700">
+                        <div className="flex h-full items-center justify-center bg-brand-50 text-brand-700">
                           <svg className="h-12 w-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
                           </svg>
@@ -163,9 +163,9 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                       )}
                     </div>
                     <div className="flex flex-1 flex-col p-5">
-                      {course.category && <p className="mb-1 text-xs font-semibold text-sky-700">{course.category}</p>}
-                      <h2 className="text-xl font-black leading-7 text-slate-950 transition group-hover:text-sky-700">
-                        <Link href={`/learn?courseId=${course.id}`} className="after:absolute after:inset-0 focus-visible:outline-blue-600">{course.title}</Link>
+                      {course.category && <p className="mb-1 text-xs font-semibold text-brand-700">{course.category}</p>}
+                      <h2 className="text-xl font-black leading-7 text-slate-950 transition group-hover:text-brand-700">
+                        <Link href={`/learn?courseId=${course.id}`} className="after:absolute after:inset-0 focus-visible:outline-brand-600">{course.title}</Link>
                       </h2>
                       {course.description && <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{course.description}</p>}
                       {course.tags.length > 0 && (
@@ -173,7 +173,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                           {course.tags.map(name => (
                             <button key={name} type="button" aria-label={`筛选标签 ${name}`} aria-pressed={tag === name}
                               onClick={() => setTag(tag === name ? '' : name)}
-                              className={`relative z-10 rounded-md border px-2 py-1 text-xs font-medium focus-visible:outline-blue-600 ${tag === name ? 'border-sky-300 bg-sky-50 text-sky-800' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-300 hover:text-sky-700'}`}>
+                              className={`relative z-10 rounded-md border px-2 py-1 text-xs font-medium focus-visible:outline-brand-600 ${tag === name ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-brand-300 hover:text-brand-700'}`}>
                               {name}
                             </button>
                           ))}
@@ -185,7 +185,7 @@ export default function CourseCatalog({ courses }: CourseCatalogProps) {
                       </div>
                       <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
                         <span className="text-xs text-slate-400">{new Date(course.created_at).toLocaleDateString('zh-CN', { year: 'numeric', month: 'short' })}</span>
-                        <span className={`inline-flex items-center gap-1.5 text-sm font-bold ${available ? 'text-sky-700' : 'text-slate-500'}`}>
+                        <span className={`inline-flex items-center gap-1.5 text-sm font-bold ${available ? 'text-brand-700' : 'text-slate-500'}`}>
                           {available ? '开始学习' : '查看课程'}
                           <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

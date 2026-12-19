@@ -237,7 +237,7 @@ export default function ProfilePage() {
                           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#0f172a_0%,#075985_55%,#22d3ee_100%)] px-6 text-center">
+                        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-zinc-950 to-brand-700 px-6 text-center">
                           <span className="line-clamp-2 text-xl font-black text-white/95">
                             {item.title}
                           </span>
@@ -262,7 +262,7 @@ export default function ProfilePage() {
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-3 line-clamp-2 text-lg font-black text-slate-950 group-hover:text-sky-600">
+                        <h3 className="mt-3 line-clamp-2 text-lg font-black text-slate-950 group-hover:text-brand-600">
                           {item.title}
                         </h3>
                         <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-500">
@@ -288,7 +288,7 @@ export default function ProfilePage() {
                               ? `最近学习：${formatDate(item.progress.lastWatchedAt)}`
                               : item.footerHint}
                         </span>
-                        <span className="shrink-0 text-sm font-bold text-sky-600 transition group-hover:translate-x-0.5">
+                        <span className="shrink-0 text-sm font-bold text-brand-600 transition group-hover:translate-x-0.5">
                           {item.actionLabel} →
                         </span>
                       </div>
@@ -323,10 +323,10 @@ export default function ProfilePage() {
                   <Link
                     key={favorite.id}
                     href={question?.id ? `/question/${question.id}` : '/interview'}
-                    className="block rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-md"
+                    className="block rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700">
+                      <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-700">
                         {question?.difficulty || '面试题'}
                       </span>
                       <span className="text-xs text-slate-400">收藏于 {formatDate(favorite.created_at)}</span>
@@ -396,7 +396,7 @@ export default function ProfilePage() {
               <div key={record.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">
+                    <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">
                       匹配分 {record.score ?? '-'}
                     </span>
                     <h3 className="mt-3 text-lg font-black text-slate-950">{record.target_role}</h3>
@@ -419,7 +419,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => downloadHtml(record.resume_html, record.target_role)}
-                    className="mt-4 rounded-full border border-sky-200 px-4 py-2 text-sm font-bold text-sky-700 transition hover:bg-sky-50"
+                    className="mt-4 rounded-full border border-brand-200 px-4 py-2 text-sm font-bold text-brand-700 transition hover:bg-brand-50"
                   >
                     下载 HTML 简历
                   </button>
@@ -477,7 +477,7 @@ export default function ProfilePage() {
                     className="w-24 h-24 rounded-full object-cover border-4 border-gray-100 mb-4"
                   />
                 ) : (
-                  <div className="w-24 h-24 rounded-full bg-gradient-to-br from-blue-400 to-blue-500 flex items-center justify-center border-4 border-gray-100 mb-4">
+                  <div className="w-24 h-24 rounded-full bg-gradient-to-br from-brand-600 to-brand-700 flex items-center justify-center border-4 border-gray-100 mb-4">
                     <span className="text-white text-3xl">
                       {displayName.charAt(0).toUpperCase()}
                     </span>
@@ -489,7 +489,7 @@ export default function ProfilePage() {
                 {/* VIP 等级 */}
                 <div className={`px-4 py-1 rounded-full text-sm font-bold ${
                   vipLevel > 0 
-                    ? 'bg-gradient-to-r from-blue-400 to-blue-500 text-white' 
+                    ? 'bg-gradient-to-r from-brand-600 to-brand-700 text-white'
                     : 'bg-gray-200 text-gray-600'
                 }`}>
                   {vipLevel > 0 ? `VIP ${vipLevel}` : 'LV 0'}
@@ -528,7 +528,7 @@ export default function ProfilePage() {
                 <span>ID: {user.id?.substring(0, 18)}...</span>
                 <button
                   onClick={handleCopyId}
-                  className="text-blue-500 hover:text-blue-600"
+                  className="text-brand-500 hover:text-brand-600"
                   title={copiedId ? '已复制!' : '复制ID'}
                 >
                   {copiedId ? (
@@ -554,7 +554,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setMembershipConsultationOpen(true)}
-                  className="w-full bg-gradient-to-r from-blue-400 to-blue-500 hover:from-blue-500 hover:to-blue-600 text-white font-bold py-3 rounded-xl transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                  className="w-full bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-500 hover:to-brand-600 text-white font-bold py-3 rounded-xl transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                 >
                   立即开通
                 </button>
@@ -565,7 +565,7 @@ export default function ProfilePage() {
           {/* 右侧主内容区 */}
           <div className="lg:col-span-9 space-y-6">
             {/* 会员等级卡片 */}
-            <div className="bg-gradient-to-r from-blue-400 to-blue-500 rounded-2xl shadow-lg p-6 text-white relative overflow-hidden">
+            <div className="bg-gradient-to-r from-brand-600 to-brand-700 rounded-2xl shadow-lg p-6 text-white relative overflow-hidden">
               <div className="absolute top-0 right-0 w-32 h-32 opacity-20">
                 <svg viewBox="0 0 100 100" fill="white">
                   <polygon points="50,10 61,35 90,35 67,53 77,78 50,60 23,78 33,53 10,35 39,35" />
@@ -632,7 +632,7 @@ export default function ProfilePage() {
                       onClick={() => setActiveTab(tab.id)}
                       className={`border-b-2 py-4 px-1 text-sm font-medium transition-colors ${
                         activeTab === tab.id
-                          ? 'border-blue-600 text-blue-600'
+                          ? 'border-brand-600 text-brand-600'
                           : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                       }`}
                     >
@@ -692,7 +692,7 @@ export default function ProfilePage() {
                       alert(`上传失败: ${error.message}`)
                     }}
                   >
-                    <div className="relative w-32 h-32 rounded-2xl overflow-hidden border-2 border-gray-200 hover:border-blue-500 cursor-pointer transition-all group">
+                    <div className="relative w-32 h-32 rounded-2xl overflow-hidden border-2 border-gray-200 hover:border-brand-500 cursor-pointer transition-all group">
                       {formData.avatar_url ? (
                         <>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -714,7 +714,7 @@ export default function ProfilePage() {
                           </div>
                         </>
                       ) : (
-                        <div className="w-full h-full bg-gradient-to-br from-blue-400 to-blue-500 flex flex-col items-center justify-center text-white group-hover:from-blue-500 group-hover:to-blue-600 transition-all">
+                        <div className="w-full h-full bg-gradient-to-br from-brand-600 to-brand-700 flex flex-col items-center justify-center text-white group-hover:from-brand-500 group-hover:to-brand-600 transition-all">
                           <svg className="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                           </svg>
@@ -740,7 +740,7 @@ export default function ProfilePage() {
                       id="username"
                       value={formData.username}
                       onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                       placeholder="请输入用户名"
                       required
                     />
@@ -757,7 +757,7 @@ export default function ProfilePage() {
                       id="display_name"
                       value={formData.display_name}
                       onChange={(e) => setFormData({ ...formData, display_name: e.target.value })}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                       placeholder="请输入显示名称"
                     />
                     <p className="mt-1 text-xs text-gray-500">在主页和评论中展示</p>
@@ -775,7 +775,7 @@ export default function ProfilePage() {
                   value={formData.bio}
                   onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
                   rows={4}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"
                   placeholder="介绍一下自己..."
                 />
                 <p className="mt-1 text-xs text-gray-500">简要介绍你的背景、兴趣或专业领域</p>
@@ -795,7 +795,7 @@ export default function ProfilePage() {
                     id="avatar_url"
                     value={formData.avatar_url}
                     onChange={(e) => setFormData({ ...formData, avatar_url: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent"
                     placeholder="https://example.com/avatar.jpg"
                   />
                 </div>
@@ -813,7 +813,7 @@ export default function ProfilePage() {
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 px-6 py-3 bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? '保存中...' : '保存'}
@@ -939,8 +939,8 @@ function buildParticipatedCourses(
       courseId: row.course_id,
       course,
       statusLabel: '学习中',
-      statusClass: 'bg-sky-50 text-sky-700',
-      borderClass: 'border-sky-100 hover:border-sky-300',
+      statusClass: 'bg-brand-50 text-brand-700',
+      borderClass: 'border-brand-100 hover:border-brand-300',
       sourceLabel: '有学习记录',
       footerHint: '点击进入课程页',
       actionLabel: '继续学习',
@@ -964,7 +964,7 @@ function buildParticipatedCourses(
           : 'bg-slate-100 text-slate-500',
       borderClass:
         enrollment.status === 'active'
-          ? 'border-sky-100 hover:border-sky-300'
+          ? 'border-brand-100 hover:border-brand-300'
           : 'border-slate-100 hover:border-slate-300',
       sourceLabel: enrollment.source === 'purchase' ? '已购买' : '管理员开通',
       footerHint: enrollment.note || '点击进入课程页',
@@ -1092,7 +1092,7 @@ function ProgressBar({ value }: { value: number }) {
   return (
     <div className="mt-5 h-2 overflow-hidden rounded-full bg-slate-100">
       <div
-        className="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300"
+        className="h-full rounded-full bg-gradient-to-r from-brand-600 to-brand-500"
         style={{ width: `${safeValue}%` }}
       />
     </div>
@@ -1109,7 +1109,7 @@ function StatCard({
   hint: string
 }) {
   return (
-    <div className="rounded-2xl border border-sky-100 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-brand-100 bg-white p-5 shadow-sm">
       <p className="text-sm font-bold text-slate-500">{label}</p>
       <p className="mt-3 text-3xl font-black text-slate-950">{value}</p>
       <p className="mt-2 line-clamp-1 text-xs text-slate-400">{hint}</p>
@@ -1162,7 +1162,7 @@ function EmptyState({
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">{description}</p>
       <Link
         href={href}
-        className="mt-5 inline-flex rounded-full bg-sky-500 px-5 py-2.5 text-sm font-black text-white transition hover:bg-sky-600"
+        className="mt-5 inline-flex rounded-full bg-brand-500 px-5 py-2.5 text-sm font-black text-white transition hover:bg-brand-600"
       >
         {action}
       </Link>

@@ -54,7 +54,7 @@ export default function ReferralShareButton({
       url.searchParams.set('refCollection', collectionId)
     }
 
-    const shareText = `我在油条TV刷这套面试题：${title}。好友通过链接注册后，我可以获得 1 天免费会员。`
+    const shareText = `我在 TAVA社区练习这套面试题，${title}。好友通过链接注册后，我可以获得 1 天免费会员。`
 
     if (navigator.share) {
       try {

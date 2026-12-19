@@ -24,11 +24,11 @@ export default function QuestionFavoriteButton({
     variant === "pill"
       ? `inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold shadow-sm transition-all ${
           isFavorite
-            ? "border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100"
-            : "border-gray-200 bg-white text-gray-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
+            ? "border-brand-200 bg-brand-50 text-brand-700 hover:border-brand-300 hover:bg-brand-100"
+            : "border-gray-200 bg-white text-gray-600 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
         } disabled:cursor-not-allowed disabled:opacity-50 ${className}`
       : `flex items-center gap-1.5 transition-colors ${
-          isFavorite ? "text-blue-600 hover:text-blue-700" : "text-gray-500 hover:text-gray-900"
+          isFavorite ? "text-brand-600 hover:text-brand-700" : "text-gray-500 hover:text-gray-900"
         } disabled:cursor-not-allowed disabled:opacity-50 ${className}`;
 
   useEffect(() => {

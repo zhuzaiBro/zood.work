@@ -104,7 +104,7 @@ export default function MembershipConsultationModal({
         <div className="border-b border-gray-100 px-6 py-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-blue-600">永久会员咨询</p>
+              <p className="text-sm font-semibold text-brand-600">永久会员咨询</p>
               <h2 className="mt-1 text-2xl font-bold text-gray-950">提交开通意向</h2>
               <p className="mt-2 text-sm leading-6 text-gray-500">
                 目前暂未接入线上支付，提交后我会主动联系你完成支付和开通。
@@ -125,7 +125,7 @@ export default function MembershipConsultationModal({
 
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 px-6 py-5">
-            <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3">
+            <div className="rounded-xl border border-brand-100 bg-brand-50 px-4 py-3">
               <p className="text-sm font-semibold text-gray-900">尊享永久会员</p>
               <p className="mt-1 text-sm text-gray-600">
                 限时 ¥129 / 永久 · 解锁全部面试题、模拟面试与专属答疑
@@ -138,7 +138,7 @@ export default function MembershipConsultationModal({
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder="请输入手机号"
-                className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
               />
             </label>
 
@@ -148,7 +148,7 @@ export default function MembershipConsultationModal({
                 value={wechat}
                 onChange={(event) => setWechat(event.target.value)}
                 placeholder="请输入微信号"
-                className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="mt-2 w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
               />
             </label>
 
@@ -159,7 +159,7 @@ export default function MembershipConsultationModal({
                 onChange={(event) => setNote(event.target.value)}
                 placeholder="可填写想咨询的问题、方便联系的时间等"
                 rows={3}
-                className="mt-2 w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
+                className="mt-2 w-full resize-none rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-100"
               />
             </label>
 
@@ -188,7 +188,7 @@ export default function MembershipConsultationModal({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:bg-gray-300"
+              className="rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-500 disabled:cursor-not-allowed disabled:bg-gray-300"
             >
               {isSubmitting ? '提交中...' : '提交咨询'}
             </button>

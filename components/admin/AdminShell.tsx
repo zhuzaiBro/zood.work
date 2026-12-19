@@ -77,7 +77,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           }}
         >
           <Title level={5} style={{ margin: 0 }}>
-            Zood 后台
+            TAVA社区后台
           </Title>
         </div>
         <Menu

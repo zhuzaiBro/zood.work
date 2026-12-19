@@ -97,7 +97,7 @@ export default function JobContactPanel({ jobId }: { jobId: string }) {
             type="button"
             onClick={() => loadContacts()}
             disabled={isLoading}
-            className="w-full rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? "正在确认..." : "查看联系方式"}
           </button>
@@ -107,7 +107,7 @@ export default function JobContactPanel({ jobId }: { jobId: string }) {
               {data.code === "MONTHLY_LIMIT_REACHED" && (
                 <Link
                   href="/profile"
-                  className="mt-2 inline-flex font-bold text-blue-700 hover:underline"
+                  className="mt-2 inline-flex font-bold text-brand-700 hover:underline"
                 >
                   去开通会员 →
                 </Link>
@@ -115,7 +115,7 @@ export default function JobContactPanel({ jobId }: { jobId: string }) {
               {data.code === "AUTH_REQUIRED" && (
                 <Link
                   href="/login"
-                  className="mt-2 inline-flex font-bold text-blue-700 hover:underline"
+                  className="mt-2 inline-flex font-bold text-brand-700 hover:underline"
                 >
                   去登录 →
                 </Link>

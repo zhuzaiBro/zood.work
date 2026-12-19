@@ -31,7 +31,7 @@ export default async function CommentSection({ postId }: CommentSectionProps) {
       ) : (
         <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-6 mb-6 text-center">
           <p className="text-gray-600 dark:text-gray-400">
-            <a href="/login" className="text-blue-600 hover:text-blue-800">
+            <a href="/login" className="text-brand-600 hover:text-brand-800">
               登录
             </a>
             {' '}后发表评论

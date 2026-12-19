@@ -1,30 +1,43 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import {
+  alternateName, homeDescription, pageMetadata, siteKeywords, siteName, siteShareTitle, siteUrl,
+} from '../lib/site-positioning.ts'
 
-const positioning = readFileSync(new URL('../lib/site-positioning.ts', import.meta.url), 'utf8')
-const home = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8')
-const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8')
-
-test('site positioning is the exact phrase', () => {
-  assert.match(positioning, /export const sitePositioning = 'AI出海社区'/)
-  assert.match(positioning, /export const siteShareTitle = 'zood\.work - AI出海社区'/)
-  assert.match(positioning, /分享 AI 工具与产品实践、跨境业务经验和海外求职方法/)
-  assert.equal(positioning.includes('AI 出海'), false)
-  assert.equal(positioning.includes('Web3学习、Agent学习路线'), false)
+test('TAVA is the site name and TAWA is the search alias', () => {
+  assert.equal(siteName, 'TAVA社区')
+  assert.equal(alternateName, 'TAWA社区')
+  assert.deepEqual(siteKeywords, ['TAVA社区', 'TAWA社区', '增长运营', 'AI出海'])
+  for (const term of siteKeywords) assert.ok(homeDescription.includes(term))
+  const home = readFileSync(new URL('../app/page.tsx', import.meta.url), 'utf8')
+  assert.match(home, /application\/ld\+json/)
+  assert.match(home, /'@type': 'WebSite'/)
+  assert.match(home, /alternateName: \[alternateName,/)
 })
 
-test('homepage metadata uses the shared title and does not keep the old slogan', () => {
-  assert.match(home, /title:\s*\{\s*absolute:\s*siteShareTitle\s*\}/)
-  assert.match(home, /description:\s*homeDescription/)
-  assert.equal(home.includes('openGraph:'), false)
-  assert.equal(home.includes('Web3学习、Agent学习路线与交易所攻略'), false)
-})
-
-test('root share metadata uses the same positioning', () => {
-  for (const field of ['default: siteShareTitle', 'title: siteShareTitle', 'description: shareDescription']) {
-    assert.equal(layout.includes(field), true, field)
+test('homepage and link previews share the TAVA title and poster', () => {
+  const metadata = pageMetadata({ path: '/', title: siteShareTitle, description: homeDescription })
+  assert.equal(metadata.title.absolute, 'TAVA社区｜AI出海与增长运营实战')
+  for (const share of [metadata.openGraph, metadata.twitter]) {
+    assert.equal(share.title, metadata.title.absolute)
+    assert.equal(share.description, homeDescription)
   }
-  assert.equal(layout.includes('Web3学习、Agent学习路线与远程工作攻略'), false)
-  assert.equal(layout.includes('Web3学习、CEX项目、交易所攻略、远程工作和简历优化 Agent。'), false)
+  assert.equal(metadata.openGraph.siteName, siteName)
+  assert.equal(metadata.openGraph.images[0].url, '/brand/tava-community.png')
+  assert.deepEqual(metadata.twitter.images, ['/brand/tava-community.png'])
+  assert.equal(new URL(metadata.alternates.canonical, siteUrl).href, 'https://www.zood.work/')
+})
+
+test('page titles, canonical URLs and article images stay specific to the current page', () => {
+  const page = { title: '跨境运营', description: '海外买家反馈' }
+  assert.equal(pageMetadata(page).alternates, undefined)
+  const image = { url: '/article.png' }
+  const metadata = pageMetadata({ ...page, image, path: '/posts/operations' })
+  assert.equal(metadata.title.absolute, '跨境运营 | TAVA社区')
+  assert.equal(metadata.alternates.canonical, '/posts/operations')
+  assert.equal(metadata.openGraph.url, metadata.alternates.canonical)
+  assert.deepEqual(metadata.openGraph.images, [image])
+  assert.deepEqual(metadata.twitter.images, [image.url])
+  assert.deepEqual(metadata.keywords, siteKeywords)
 })

@@ -20,7 +20,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <main
         className={`flex-1 ${
           lightContentPage
-            ? 'bg-[linear-gradient(180deg,#f8fbff_0%,#f3f7fc_34%,#f6f8fb_100%)] pt-[var(--site-header-height)]'
+            ? 'bg-zinc-50 pt-[var(--site-header-height)]'
             : 'pt-20'
         }`}
       >

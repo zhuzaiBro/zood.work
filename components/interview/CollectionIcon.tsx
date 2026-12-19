@@ -9,7 +9,7 @@ export default function CollectionIcon({ icon, title }: { icon: string | null; t
   const fallback = icon && !isImage ? icon : title.slice(0, 1);
 
   return (
-    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-lg font-bold text-sky-700" aria-hidden="true">
+    <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-lg font-bold text-brand-700" aria-hidden="true">
       {isImage && failedIcon !== icon ? (
         <Image
           src={icon}

@@ -1,3 +1,5 @@
+import { cache } from 'react';
+import { pageMetadata } from '@/lib/site-positioning';
 import { notFound, redirect } from 'next/navigation';
 import QuestionReader from '@/components/question/QuestionReader';
 import { getQuestionPageData, hasPublicAnswer } from '@/lib/interview/getQuestionPageData';
@@ -8,6 +10,8 @@ import { isUuid } from '@/lib/interview-referral-cookies';
 export const dynamic = 'force-static';
 export const revalidate = 60;
 export const preferredRegion = 'hkg1';
+
+const getPublicQuestion = cache((id: string) => getQuestionPageData(id, 'public'));
 
 type QuestionFlags = Pick<Question, 'id' | 'is_vip' | 'vip_level_required'>;
 
@@ -36,11 +40,24 @@ export async function generateStaticParams() {
   return Array.from(ids, (id) => ({ id }));
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const data = await getPublicQuestion(id);
+  if (!data || !hasPublicAnswer(data.question)) return {};
+
+  return pageMetadata({
+    path: `/question/${id}`,
+    title: data.question.title,
+    description: `面试练习「${data.question.title}」，结合参考答案和面试官追问梳理回答思路。`,
+  });
+}
+
 export default async function QuestionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
 
-  const data = await getQuestionPageData(id, 'public');
+  const data = await getPublicQuestion(id);
   // The cached page contains only public answers. The reader also resolves rows
   // that the API may hide from anonymous callers.
   if (!data || !hasPublicAnswer(data.question)) {

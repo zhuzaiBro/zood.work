@@ -34,8 +34,8 @@ export default function TagFilter({ tags }: TagFilterProps) {
         <button
           key={tag.id}
           type="button"
-          className={`min-h-9 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 sm:px-3 sm:text-sm ${
-            activeTag === tag.slug ? 'bg-sky-100 font-bold text-sky-800' : 'text-slate-600 hover:bg-white hover:text-slate-900'
+          className={`min-h-9 rounded-md px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:px-3 sm:text-sm ${
+            activeTag === tag.slug ? 'bg-brand-100 font-bold text-brand-800' : 'text-slate-600 hover:bg-white hover:text-slate-900'
           }`}
           aria-pressed={activeTag === tag.slug}
           onClick={() => handleTagClick(tag.slug)}

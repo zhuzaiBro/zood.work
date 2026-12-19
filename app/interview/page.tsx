@@ -1,4 +1,5 @@
-import { Suspense } from 'react';
+import { pageMetadata } from '@/lib/site-positioning';
+import { cache, Suspense } from 'react';
 import { platformPublic } from '@/lib/platform/client';
 import TagFilter from '@/components/interview/TagFilter';
 import RoleFilter from '@/components/interview/RoleFilter';
@@ -9,25 +10,48 @@ import QuestionContributionForm from '@/components/interview/QuestionContributio
 import CollectionFeature from '@/components/interview/CollectionFeature';
 import { buildInterviewDirectory, type DirectoryCollection } from '@/lib/interview/directory';
 import type { Database } from '@/types/database.types';
-import type { Metadata } from 'next';
 
 type Tag = Database['public']['Tables']['interview_tags']['Row'];
 
-export const metadata: Metadata = {
-  title: 'Web3 面试题库 - CEX 项目与交易所攻略',
-  description:
-    '油条TV 面试题库整理 Web3、AI、CEX项目、交易所业务和远程工作面试问题，支持普通用户快速投稿和社区共建。',
-  keywords: ['web3学习', 'cex项目', '交易所攻略', '远程工作', '远程攻略', 'Web3面试', '油条TV'],
-  alternates: {
-    canonical: '/interview',
-  },
-};
+type PageProps = { searchParams: Promise<{ tag?: string; q?: string; role?: string }> };
 
-export default async function InterviewPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ tag?: string; q?: string; role?: string }>;
-}) {
+const loadDirectory = cache((path: string) => platformPublic<{
+  tags: Tag[] | null;
+  collections: DirectoryCollection[] | null;
+  questionCounts: unknown;
+}>(path));
+
+const directoryMetadata = pageMetadata({
+  path: '/interview',
+  title: '面试题库｜跨境电商、增长运营与 AI 开发',
+  description: '按岗位练习跨境电商、海外商务、增长运营、设计和开发面试题，结合业务场景、参考回答和追问准备下一场面试。',
+});
+
+export async function generateMetadata({ searchParams }: PageProps) {
+  const { role, tag, q } = await searchParams;
+  const index = interviewIndexRequest(role, tag);
+  if (!index.path || q) return directoryMetadata;
+
+  if (!index.technical) {
+    return pageMetadata({
+      path: `/interview?role=${index.activeSlug}`,
+      title: `${index.activeName}面试题库`,
+      description: `练习${index.activeName}岗位的业务场景题，结合参考答案和追问准备面试。`,
+    });
+  }
+  if (tag) {
+    const result = await loadDirectory(index.path).catch(() => null);
+    const selected = result?.tags?.find(item => item.slug === tag);
+    if (selected) return pageMetadata({
+      path: `/interview?tag=${encodeURIComponent(selected.slug)}`,
+      title: `${selected.name}面试题库`,
+      description: `按题集练习${selected.name}面试问题，查看参考回答和常见追问。`,
+    });
+  }
+  return directoryMetadata;
+}
+
+export default async function InterviewPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const index = interviewIndexRequest(params.role, params.tag);
   const searchQuery = params.q?.trim() ?? '';
@@ -40,11 +64,7 @@ export default async function InterviewPage({
 
   if (index.path && !isSearching) {
     try {
-      const result = await platformPublic<{
-        tags: Tag[] | null;
-        collections: DirectoryCollection[] | null;
-        questionCounts: unknown;
-      }>(index.path);
+      const result = await loadDirectory(index.path);
       tags = result.tags ?? [];
       collections = result.collections ?? [];
       questionCounts = result.questionCounts;
@@ -59,7 +79,7 @@ export default async function InterviewPage({
   const singleRoleCollection = Boolean(featured) && collections.length === 1 && !index.technical;
 
   return (
-    <div className="min-h-[calc(100vh-var(--site-header-height))] bg-[#f5f8fc] pb-16 text-slate-900">
+    <div className="min-h-[calc(100vh-var(--site-header-height))] bg-zinc-50 pb-16 text-slate-900">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 sm:px-6 md:gap-x-3 md:gap-y-1 md:pb-0 lg:px-8 xl:grid-cols-[minmax(0,1fr)_minmax(180px,248px)_auto] xl:py-0">
           <div className="col-span-full col-start-1 row-start-2 flex min-w-0 md:col-span-1 md:row-start-1 xl:col-start-2">

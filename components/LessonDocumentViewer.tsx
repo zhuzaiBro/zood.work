@@ -105,10 +105,10 @@ export default function LessonDocumentViewer({
   return (
     <>
       <section className="relative overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(148,163,184,0.14)]">
-        <div className="border-b border-slate-100 bg-[linear-gradient(180deg,#fbfdff_0%,#f5f9ff_100%)] px-6 py-5 sm:px-8">
+        <div className="border-b border-slate-100 bg-zinc-50 px-6 py-5 sm:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-sky-600">课时文档</p>
+              <p className="text-sm font-semibold text-brand-600">课时文档</p>
               <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
                 {activeLesson.title}
               </h2>
@@ -132,7 +132,7 @@ export default function LessonDocumentViewer({
                 href={activeLesson.coursewareUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
               >
                 下载课件{activeLesson.coursewareName ? `：${activeLesson.coursewareName}` : ''}
               </a>
@@ -150,14 +150,14 @@ export default function LessonDocumentViewer({
                   <button
                     type="button"
                     onClick={onPurchase}
-                    className="mt-5 inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+                    className="mt-5 inline-flex items-center justify-center rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-500"
                   >
                     立即购买
                   </button>
                 ) : loginHref ? (
                   <a
                     href={loginHref}
-                    className="mt-5 inline-flex items-center justify-center rounded-full bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+                    className="mt-5 inline-flex items-center justify-center rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-500"
                   >
                     去登录
                   </a>

@@ -16,7 +16,7 @@ export default function AdminLayoutClient({
         locale={zhCN}
         theme={{
           token: {
-            colorPrimary: '#1677ff',
+            colorPrimary: '#db1e24',
             borderRadius: 8,
           },
         }}

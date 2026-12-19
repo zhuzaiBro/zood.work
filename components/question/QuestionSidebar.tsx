@@ -41,13 +41,13 @@ export default function QuestionSidebar({ questions, activeQuestionId, collectio
               href={`/question/${question.id}`}
               data-question-id={question.id}
               aria-current={isActive ? 'page' : undefined}
-              className={`grid grid-cols-[28px_minmax(0,1fr)] gap-2 rounded-md px-3 py-2.5 text-sm leading-5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+              className={`grid grid-cols-[28px_minmax(0,1fr)] gap-2 rounded-md px-3 py-2.5 text-sm leading-5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
                 isActive
-                  ? 'bg-sky-50 font-semibold text-sky-800 ring-1 ring-sky-100'
+                  ? 'bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-100'
                   : 'text-slate-600 hover:bg-slate-50 hover:text-slate-950'
               }`}
             >
-              <span className={`font-mono text-xs ${isActive ? 'text-sky-600' : 'text-slate-400'}`}>{String(originalIndex + 1).padStart(2, '0')}</span>
+              <span className={`font-mono text-xs ${isActive ? 'text-brand-600' : 'text-slate-400'}`}>{String(originalIndex + 1).padStart(2, '0')}</span>
               <span>{question.title}</span>
             </Link>
           );
@@ -67,7 +67,7 @@ export default function QuestionSidebar({ questions, activeQuestionId, collectio
             <p className="truncate text-sm font-black text-slate-950">{collectionTitle || '题目目录'}</p>
             <p className="mt-0.5 text-xs text-slate-400">当前 {activeIndex + 1} / {questions.length} 题</p>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700">
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700">
             展开目录
             <svg className="h-4 w-4 transition group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
           </span>
@@ -75,7 +75,7 @@ export default function QuestionSidebar({ questions, activeQuestionId, collectio
         <div className="border-t border-slate-200 p-3">
           <div className="relative">
             <svg aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35m2.35-5.15a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z" /></svg>
-            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索本题集" className="h-10 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100" />
+            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索本题集" className="h-10 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100" />
           </div>
         </div>
         <div className="max-h-72 overflow-y-auto border-t border-slate-100">{renderQuestionList()}</div>
@@ -97,7 +97,7 @@ export default function QuestionSidebar({ questions, activeQuestionId, collectio
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="搜索本题集"
-              className="h-10 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100"
+              className="h-10 w-full rounded-md border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none transition focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100"
             />
           </div>
         </div>

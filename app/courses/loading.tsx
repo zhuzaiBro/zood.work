@@ -3,7 +3,7 @@ import { LoadingFrame } from '@/components/ui/LoadingLayout'
 
 export default function CatalogLoading() {
   return (
-    <LoadingFrame label="正在加载课程" className="min-h-screen bg-gradient-to-b from-[#f8fbff] to-[#f7f9fc] pb-16">
+    <LoadingFrame label="正在加载课程" className="min-h-screen bg-zinc-50 pb-16">
       <div className="border-b border-slate-200/70 bg-white/65">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

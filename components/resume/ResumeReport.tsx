@@ -58,11 +58,11 @@ export default function ResumeReport({ document: doc, template, onTemplate, resu
       </label>)}
     </fieldset>
 
-    <div className="border-t border-[#d4dfe8] bg-[#e9eff3] p-3 sm:p-5 lg:p-6">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4e6174]">
-        {result ? <div className="flex rounded-md border border-[#bccbd7] bg-white p-0.5" aria-label="对照原稿和优化稿">
+    <div className="border-t border-zinc-200 bg-zinc-100 p-3 sm:p-5 lg:p-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600">
+        {result ? <div className="flex rounded-md border border-zinc-300 bg-white p-0.5" aria-label="对照原稿和优化稿">
           {([false, true] as const).map(raw => <button type="button" key={String(raw)} aria-pressed={original === raw} onClick={() => onOriginal(raw)}
-            className="rounded px-2.5 py-1.5 font-semibold aria-pressed:bg-[#e2ecf9] aria-pressed:text-blue-800">{raw ? '看原稿' : '看优化稿'}</button>)}
+            className="rounded px-2.5 py-1.5 font-semibold aria-pressed:bg-brand-100 aria-pressed:text-brand-800">{raw ? '看原稿' : '看优化稿'}</button>)}
         </div> : <span className="font-medium tracking-wide">A4 纵向</span>}
         <div className={styles.tools} aria-label="当前简历的导出操作">
           <button type="button" onClick={copy}>复制正文</button>
@@ -70,7 +70,7 @@ export default function ResumeReport({ document: doc, template, onTemplate, resu
           <button type="button" onClick={print}>导出 PDF <span aria-hidden="true">↗</span></button>
         </div>
       </div>
-      {notice && <p role="status" className="mb-2 text-xs text-blue-800">{notice}</p>}
+      {notice && <p role="status" className="mb-2 text-xs text-brand-800">{notice}</p>}
       <style>{resumeCss}</style>
       <div ref={sheet} className={'cv-surface ' + styles.sheet} aria-label="当前简历版式" dangerouslySetInnerHTML={{ __html: body }} />
       <iframe ref={frame} title="简历打印文档" aria-hidden="true" tabIndex={-1} sandbox="allow-same-origin allow-modals"

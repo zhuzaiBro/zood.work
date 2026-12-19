@@ -1,0 +1,119 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 78%, #481719, #1c090b 43%, #090607 82%);
+  color: white;
+  text-align: center;
+}
+
+/* 保留海报的上沿飘带与地平线，中间留给可搜索、可缩放的标题。 */
+.artwork {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  margin: auto;
+  width: max(100%, 52.5rem);
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.artwork img {
+  mask-image: linear-gradient(#000 8%, transparent 25%, transparent 54%, #000 60%);
+}
+
+.orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit { display: none; }
+}
+
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 7rem;
+  background: linear-gradient(rgb(0 0 0 / 64%), transparent);
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: clamp(8.5rem, 9vw, 10rem) 1rem clamp(19.5rem, 23.25vw, 24rem);
+}
+
+.signature {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  font-size: clamp(0.6875rem, 1vw, 0.875rem);
+  font-weight: 600;
+  letter-spacing: 0.36em;
+  color: #ffe6e4;
+}
+
+.signature::before,
+.signature::after {
+  content: '';
+  width: 3rem;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffc4c1);
+}
+
+.signature::after {
+  transform: scaleX(-1);
+}
+
+.title {
+  margin-top: 1.125rem;
+  font-size: clamp(2rem, 5vw, 5rem);
+  line-height: 1.16;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.title span[aria-hidden] {
+  display: inline-block;
+  margin-inline: 0.32em;
+  color: #ff3935;
+  font-weight: 500;
+}
+
+.title span[aria-hidden]::before {
+  content: '×';
+}
+
+@media (max-width: 40rem) {
+  .content {
+    padding-top: 7.5rem;
+    padding-bottom: 14.25rem;
+  }
+
+  .content > p:not(.signature) {
+    max-width: 20rem;
+  }
+
+  .title {
+    font-size: min(9.9vw, 3.125rem);
+  }
+
+  .artwork {
+    height: 29rem;
+    inset-block: auto 0;
+  }
+
+  .artwork img {
+    mask-image: linear-gradient(transparent 48%, #000 56%);
+  }
+}

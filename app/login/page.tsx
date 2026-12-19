@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation'
 import LoginForm from '@/components/LoginForm'
 
 export const metadata = {
-  title: '登录 - zood的小破站',
-  description: '登录到你的账户',
+  title: '登录',
+  robots: { index: false, follow: false },
+  description: '登录 TAVA社区，继续学习与练习。',
 }
 
 export default async function LoginPage({

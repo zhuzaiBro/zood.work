@@ -126,7 +126,7 @@ function formatTime(seconds: number) {
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
     <div className="mb-6 flex items-center gap-3">
-      <span className="h-5 w-1 rounded-full bg-[#75c0f7]" />
+      <span className="h-5 w-1 rounded-full bg-brand-400" />
       <h2 className="text-lg font-black text-slate-950">{children}</h2>
     </div>
   )
@@ -197,36 +197,36 @@ export default function LearningTestPage() {
   }
 
   return (
-    <main className="-mt-20 min-h-screen bg-[#02050b] text-white">
-      <section className="relative overflow-hidden border-b border-[#75c0f7]/15 bg-[radial-gradient(circle_at_20%_8%,rgba(117,192,247,0.26),transparent_30%),radial-gradient(circle_at_82%_2%,rgba(44,213,196,0.16),transparent_28%),linear-gradient(135deg,#08152d_0%,#050b18_48%,#061827_100%)] px-4 pb-10 pt-32 sm:px-6 lg:px-8">
+    <main className="-mt-20 min-h-screen bg-zinc-950 text-white">
+      <section className="relative overflow-hidden border-b border-brand-400/15 bg-[radial-gradient(circle_at_20%_8%,rgba(219,30,36,0.26),transparent_30%),radial-gradient(circle_at_82%_2%,rgba(219,30,36,0.16),transparent_28%),linear-gradient(135deg,#211012_0%,#0b0809_48%,#1c0a0b_100%)] px-4 pb-10 pt-32 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-7xl flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <Link
               href="/interview"
-              className="mb-6 inline-flex h-10 items-center rounded-full border border-[#75c0f7]/20 bg-white/[0.03] px-4 text-sm font-semibold text-[#9fb2d1] transition hover:border-[#75c0f7]/50 hover:bg-[#75c0f7]/10 hover:text-[#f5f8ff]"
+              className="mb-6 inline-flex h-10 items-center rounded-full border border-brand-400/20 bg-white/[0.03] px-4 text-sm font-semibold text-zinc-300 transition hover:border-brand-400/50 hover:bg-brand-400/10 hover:text-zinc-50"
             >
               返回题库
             </Link>
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-black tracking-normal text-[#f5f8ff] sm:text-3xl">永续合约学习测试</h1>
-              <span className="rounded-full border border-[#75c0f7]/45 bg-[#75c0f7]/10 px-3 py-1 text-xs font-bold text-[#82dfff]">
+              <h1 className="text-2xl font-black tracking-normal text-zinc-50 sm:text-3xl">永续合约学习测试</h1>
+              <span className="rounded-full border border-brand-400/45 bg-brand-400/10 px-3 py-1 text-xs font-bold text-brand-300">
                 专修考试
               </span>
             </div>
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-[#9fb2d1]">
+            <p className="mt-4 max-w-3xl text-sm leading-7 text-zinc-300">
               试卷说明：本试卷共 4 类答题，8 个小题，满分 {stats.total} 分，考试时间 30 分钟。建议先独立完成，再查看解析。
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 rounded-2xl border border-[#75c0f7]/20 bg-[#07101f]/82 p-3 shadow-[0_18px_45px_rgba(14,165,233,0.12)] backdrop-blur">
+          <div className="grid grid-cols-3 gap-3 rounded-2xl border border-brand-400/20 bg-zinc-950/82 p-3 shadow-[0_18px_45px_rgba(219,30,36,0.12)] backdrop-blur">
             {[
               { label: '已完成', value: `${stats.answered}/${QUESTIONS.length}` },
               { label: '正确数', value: submitted ? stats.correct : '-' },
               { label: '得分', value: submitted ? stats.score : '-' },
             ].map((item) => (
               <div key={item.label} className="min-w-24 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3">
-                <p className="text-xs font-semibold text-[#8093b2]">{item.label}</p>
-                <p className="mt-1 text-xl font-black text-[#f5f8ff]">{item.value}</p>
+                <p className="text-xs font-semibold text-zinc-400">{item.label}</p>
+                <p className="mt-1 text-xl font-black text-zinc-50">{item.value}</p>
               </div>
             ))}
           </div>
@@ -234,7 +234,7 @@ export default function LearningTestPage() {
       </section>
 
       <section className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_280px] lg:px-8">
-        <div className="rounded-[28px] border border-[#75c0f7]/10 bg-[#f8fbff] px-5 py-7 text-slate-950 shadow-[0_26px_80px_rgba(0,0,0,0.28)] sm:px-8 lg:px-12">
+        <div className="rounded-[28px] border border-brand-400/10 bg-zinc-50 px-5 py-7 text-slate-950 shadow-[0_26px_80px_rgba(0,0,0,0.28)] sm:px-8 lg:px-12">
           {(['单项选择题', '多项选择题', '判断题', '实操题'] as QuestionType[]).map((type) => (
             <section key={type} className="border-b border-slate-200/80 py-8 first:pt-0 last:border-b-0 last:pb-0">
               <SectionTitle>{type}</SectionTitle>
@@ -277,8 +277,8 @@ export default function LearningTestPage() {
                           onClick={() => toggleAnswer(question, 0)}
                           className={`mt-5 flex min-h-32 w-full flex-col items-center justify-center rounded-2xl border border-dashed px-5 text-center transition ${
                             selected.length
-                              ? 'border-[#75c0f7] bg-[#e8f7ff] text-[#0f6e9d]'
-                              : 'border-slate-200 bg-white text-slate-500 hover:border-[#75c0f7] hover:bg-[#f0fbff]'
+                              ? 'border-brand-400 bg-brand-50 text-brand-700'
+                              : 'border-slate-200 bg-white text-slate-500 hover:border-brand-400 hover:bg-zinc-50'
                           }`}
                         >
                           <span className="text-sm font-black">
@@ -307,8 +307,8 @@ export default function LearningTestPage() {
                                     : showWrong
                                       ? 'border-rose-300 bg-rose-50 text-rose-950'
                                       : active
-                                        ? 'border-[#75c0f7] bg-[#e8f7ff] text-slate-950'
-                                        : 'border-slate-200 bg-white text-slate-700 hover:border-[#75c0f7] hover:bg-[#f0fbff]'
+                                        ? 'border-brand-400 bg-brand-50 text-slate-950'
+                                        : 'border-slate-200 bg-white text-slate-700 hover:border-brand-400 hover:bg-zinc-50'
                                 }`}
                               >
                                 <span
@@ -318,7 +318,7 @@ export default function LearningTestPage() {
                                       : showWrong
                                         ? 'bg-rose-500 text-white'
                                         : active
-                                          ? 'bg-[#0ea5e9] text-white'
+                                          ? 'bg-brand-600 text-white'
                                           : 'bg-slate-100 text-slate-500'
                                   }`}
                                 >
@@ -332,8 +332,8 @@ export default function LearningTestPage() {
                       )}
 
                       {submitted && (
-                        <div className="mt-5 rounded-2xl border border-[#75c0f7]/25 bg-[#effaff] px-5 py-4">
-                          <p className="text-sm font-black text-[#0369a1]">
+                        <div className="mt-5 rounded-2xl border border-brand-400/25 bg-brand-50 px-5 py-4">
+                          <p className="text-sm font-black text-brand-700">
                             参考答案：{question.answer.map((item) => optionLabels[item]).join('、')}
                           </p>
                           <p className="mt-2 text-sm leading-7 text-slate-600">{question.explanation}</p>
@@ -350,7 +350,7 @@ export default function LearningTestPage() {
             <button
               type="button"
               onClick={resetTest}
-              className="h-12 rounded-full border border-slate-200 bg-white px-6 text-sm font-bold text-slate-500 transition hover:border-[#75c0f7] hover:text-[#0369a1]"
+              className="h-12 rounded-full border border-slate-200 bg-white px-6 text-sm font-bold text-slate-500 transition hover:border-brand-400 hover:text-brand-700"
             >
               重新作答
             </button>
@@ -358,7 +358,7 @@ export default function LearningTestPage() {
               type="button"
               onClick={() => setSubmitted(true)}
               disabled={stats.answered === 0}
-              className="h-12 rounded-full bg-[#75c0f7] px-8 text-sm font-black text-[#03111f] shadow-[0_12px_28px_rgba(14,165,233,0.26)] transition hover:bg-[#93ddff] disabled:cursor-not-allowed disabled:opacity-40"
+              className="h-12 rounded-full bg-brand-400 px-8 text-sm font-black text-zinc-950 shadow-[0_12px_28px_rgba(219,30,36,0.26)] transition hover:bg-brand-300 disabled:cursor-not-allowed disabled:opacity-40"
             >
               提交试卷
             </button>
@@ -366,18 +366,18 @@ export default function LearningTestPage() {
         </div>
 
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
-          <section className="rounded-2xl border border-[#75c0f7]/20 bg-[#07101f]/90 p-5 shadow-[0_18px_45px_rgba(14,165,233,0.12)] backdrop-blur">
+          <section className="rounded-2xl border border-brand-400/20 bg-zinc-950/90 p-5 shadow-[0_18px_45px_rgba(219,30,36,0.12)] backdrop-blur">
             <div className="flex items-center gap-3">
-              <span className="h-5 w-1 rounded-full bg-[#75c0f7]" />
-              <h2 className="text-lg font-black text-[#f5f8ff]">答题卡</h2>
-              <span className="ml-auto h-3 w-3 rounded-sm bg-[#75c0f7]" />
-              <span className="text-xs text-[#9fb2d1]">已做</span>
+              <span className="h-5 w-1 rounded-full bg-brand-400" />
+              <h2 className="text-lg font-black text-zinc-50">答题卡</h2>
+              <span className="ml-auto h-3 w-3 rounded-sm bg-brand-400" />
+              <span className="text-xs text-zinc-300">已做</span>
             </div>
 
             <div className="mt-6 space-y-5">
               {(['单项选择题', '多项选择题', '判断题', '实操题'] as QuestionType[]).map((type) => (
                 <div key={type}>
-                  <p className="text-sm font-bold text-[#f5f8ff]">【{type}】</p>
+                  <p className="text-sm font-bold text-zinc-50">【{type}】</p>
                   <div className="mt-3 grid grid-cols-6 gap-2">
                     {groupedQuestions[type].map((question, index) => {
                       const done = Boolean(answers[question.id]?.length)
@@ -388,8 +388,8 @@ export default function LearningTestPage() {
                           onClick={() => scrollToQuestion(question.id)}
                           className={`h-7 rounded text-xs font-bold transition ${
                             done
-                              ? 'bg-[#75c0f7] text-[#03111f]'
-                              : 'border border-[#2a4160] text-[#9fb2d1] hover:border-[#75c0f7] hover:text-[#82dfff]'
+                              ? 'bg-brand-400 text-zinc-950'
+                              : 'border border-zinc-700 text-zinc-300 hover:border-brand-400 hover:text-brand-300'
                           }`}
                         >
                           {index + 1}
@@ -402,13 +402,13 @@ export default function LearningTestPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-[#75c0f7]/20 bg-[#07101f]/90 p-5 shadow-[0_18px_45px_rgba(14,165,233,0.12)] backdrop-blur">
-            <p className="text-sm font-bold text-[#9fb2d1]">考试倒计时</p>
-            <p className="mt-2 font-mono text-3xl font-black text-[#82dfff]">{formatTime(remaining)}</p>
+          <section className="rounded-2xl border border-brand-400/20 bg-zinc-950/90 p-5 shadow-[0_18px_45px_rgba(219,30,36,0.12)] backdrop-blur">
+            <p className="text-sm font-bold text-zinc-300">考试倒计时</p>
+            <p className="mt-2 font-mono text-3xl font-black text-brand-300">{formatTime(remaining)}</p>
             <div className="mt-5 h-2 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-[#75c0f7]" style={{ width: `${progress}%` }} />
+              <div className="h-full rounded-full bg-brand-400" style={{ width: `${progress}%` }} />
             </div>
-            <div className="mt-4 flex justify-between text-sm font-bold text-[#9fb2d1]">
+            <div className="mt-4 flex justify-between text-sm font-bold text-zinc-300">
               <span>已完成 {stats.answered} 题</span>
               <span>共 {QUESTIONS.length} 题</span>
             </div>

@@ -48,12 +48,12 @@ export default function Web3LoginButton() {
         ? {
             chain: 'ethereum' as const,
             uri: window.location.origin,
-            statement: `登录到zood的小破站 - 我接受服务条款：${window.location.origin}/terms`,
+            statement: `登录到 TAVA社区 - 我接受服务条款：${window.location.origin}/terms`,
           }
         : {
             chain: 'solana' as const,
             uri: window.location.origin,
-            statement: 'Sign in to My Blog', // Solana 使用简单的英文
+            statement: 'Sign in to TAVA Community', // Solana 使用简单的英文
           }
       
       const { data, error: signInError } = await supabase.auth.signInWithWeb3(signInParams as any)
@@ -117,7 +117,7 @@ export default function Web3LoginButton() {
       <button
         onClick={() => handleWeb3Login('ethereum')}
         disabled={isLoading}
-        className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-all"
+        className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-zinc-900 text-white rounded-lg hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-all"
       >
         <svg className="w-5 h-5" viewBox="0 0 318.6 318.6" fill="currentColor">
           <path d="M274.1,35.5l-99.5,73.9L193,65.8z M44.4,65.8l18.7,43.6l-99.5-73.9z M238.3,206.8l26.5,51.8l-119.1,32.8l0,0l-119-32.8l26.5-51.8H238.3z M33.9,179.3l26.5-51.8l33.6,65.3L33.9,179.3z M225.1,192.8l33.5-65.3l26.5,51.8L225.1,192.8z"/>
@@ -137,7 +137,7 @@ export default function Web3LoginButton() {
       <button
         onClick={() => handleWeb3Login('solana')}
         disabled={isLoading}
-        className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-lg hover:from-purple-600 hover:to-pink-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-all"
+        className="w-full flex items-center justify-center gap-3 px-4 py-3 bg-zinc-900 text-white rounded-lg hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-all"
       >
         <svg className="w-5 h-5" viewBox="0 0 397.7 311.7" fill="currentColor">
           <path d="M64.6 237.9c2.4-2.4 5.7-3.8 9.2-3.8h317.4c5.8 0 8.7 7 4.6 11.1l-62.7 62.7c-2.4 2.4-5.7 3.8-9.2 3.8H6.5c-5.8 0-8.7-7-4.6-11.1l62.7-62.7z"/>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import LazyLink from "@/components/LazyLink";
-import Image from "next/image";
+import BrandLogo from "./BrandLogo";
 import UserAvatar from "./UserAvatar";
 import {
   useAuthResolved,
@@ -44,18 +44,15 @@ export default function Header() {
 
   useEffect(() => {
     const handleScroll = () => {
-      // 当滚动高度小于视口高度时，视为在 Hero 区域
-      // 减去一点缓冲距离让过渡更自然
-      const showGlass = window.scrollY < window.innerHeight - 50;
-      setIsHero(showGlass);
+      setIsHero(window.scrollY < 24);
     };
 
     // 初始化检查
     handleScroll();
 
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [pathname]);
 
   // 关闭移动端菜单
   const closeMobileMenu = () => {
@@ -69,38 +66,21 @@ export default function Header() {
 
   return (
     <header
-      className={`${surfaceClass} fixed top-0 left-0 right-0 z-50 text-header-sky backdrop-blur-md transition-all duration-500`}
+      className={`${surfaceClass} fixed top-0 left-0 right-0 z-50 transition-colors duration-200`}
     >
-      <nav className="container mx-auto px-4 py-4">
+      <nav className="mx-auto max-w-7xl px-5 py-4 sm:px-8">
         <div className="flex items-center justify-between">
-          <Link
-            href="/"
-            className={`flex min-w-0 items-center gap-2 transition-colors ${
-              onDarkWordmark
-                ? "text-white hover:text-sky-100"
-                : "text-slate-900 hover:text-sky-800"
-            }`}
-            onClick={closeMobileMenu}
-            aria-label="AI出海"
-          >
-            <Image
-              src="/brand/zood-mark.png"
-              alt=""
-              width={37}
-              height={40}
-              className="h-9 w-auto sm:h-10"
-              priority
-            />
-            <span className="truncate text-base font-black tracking-tight">AI出海</span>
+          <Link href="/" className="flex h-10 w-24 shrink-0 items-center sm:w-[116px]" onClick={closeMobileMenu}>
+            <BrandLogo onLight={!onDarkWordmark} />
           </Link>
 
           {/* 桌面端菜单 */}
-          <div className="hidden md:flex items-center gap-6">
+          <div className="hidden md:flex items-center gap-7">
             {navItems.map((item) => {
               const active = item === activeItem;
               const tone = active
-                ? surface === "light" ? "text-blue-700 after:bg-blue-600" : "text-white after:bg-sky-300"
-                : surface === "light" ? "text-slate-600 hover:text-blue-700" : "text-header-sky hover:text-white";
+                ? surface === "light" ? "text-brand-700 after:bg-brand-600" : "text-white after:bg-brand-500"
+                : surface === "light" ? "text-zinc-700 hover:text-brand-700" : "text-zinc-200 hover:text-white";
               return (
                 <LazyLink
                   key={item.href}
@@ -162,7 +142,7 @@ export default function Header() {
 
         {/* 移动端菜单下拉内容 */}
         {isMobileMenuOpen && (
-          <div className="site-header-drawer md:hidden absolute top-full left-0 right-0 max-h-[min(24rem,calc(100vh-var(--site-header-height)-4.5rem))] overflow-y-auto backdrop-blur-xl px-4 py-6 flex flex-col gap-4 animate-in slide-in-from-top-5 fade-in duration-200">
+          <div className="site-header-drawer text-zinc-900 md:hidden absolute top-full left-0 right-0 max-h-[min(24rem,calc(100vh-var(--site-header-height)-4.5rem))] overflow-y-auto backdrop-blur-xl px-4 py-6 flex flex-col gap-4 animate-in slide-in-from-top-5 fade-in duration-200">
             {navItems.map((item) => {
               const active = item === activeItem;
               return (
@@ -171,7 +151,7 @@ export default function Header() {
                   href={item.href}
                   aria-current={active ? (pathname === item.href ? "page" : "location") : undefined}
                   onClick={closeMobileMenu}
-                  className={`block rounded-lg px-3 py-2 text-lg transition-colors ${active ? "bg-blue-50 font-bold text-blue-700" : "font-medium text-slate-600 hover:text-sky-800"}`}
+                  className={`block rounded-lg px-3 py-2 text-lg transition-colors ${active ? "bg-brand-50 font-bold text-brand-700" : "font-medium text-slate-600 hover:text-brand-800"}`}
                 >
                   {item.label}
                 </LazyLink>
@@ -198,7 +178,7 @@ export default function Header() {
                           className="w-10 h-10 rounded-full object-cover"
                         />
                       ) : (
-                        <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-medium">
+                        <div className="w-10 h-10 rounded-full bg-brand-600 flex items-center justify-center text-white font-medium">
                           {(profile.display_name || profile.username)
                             .charAt(0)
                             .toUpperCase()}

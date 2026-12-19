@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/site-positioning';
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { platformPublic, PlatformError } from "@/lib/platform/client";
@@ -40,16 +41,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     : "岗位详情";
   const description = data?.description
     ? `${data.description.slice(0, 110)}${data.description.length > 110 ? "..." : ""}`
-    : "油条TV 岗位详情，覆盖 Web3、AI、CEX项目、交易所岗位和远程工作机会。";
+    : "查看岗位职责、任职要求和工作方式，准备投递简历。";
 
-  return {
-    title,
-    description,
-    keywords: ["远程工作", "远程攻略", "web3学习", "cex项目", "交易所攻略", data?.company_name, data?.office_mode_name, data?.location].filter(Boolean) as string[],
-    alternates: {
-      canonical: `/jobs/${id}`,
-    },
-  };
+  return pageMetadata({ path: `/jobs/${encodeURIComponent(id)}`, title, description });
 }
 
 export default async function JobDetailPage({ params }: { params: Params }) {
@@ -71,11 +65,11 @@ export default async function JobDetailPage({ params }: { params: Params }) {
   ].filter((section) => section.content && section.content.trim());
 
   return (
-    <div className="min-h-[calc(100vh-var(--site-header-height))] bg-[#f5f8fc] pb-12 text-slate-900">
+    <div className="min-h-[calc(100vh-var(--site-header-height))] bg-zinc-50 pb-12 text-slate-900">
       <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
           <Link
             href="/jobs"
-            className="inline-flex items-center rounded-md py-1 text-sm font-semibold text-blue-700 hover:underline"
+            className="inline-flex items-center rounded-md py-1 text-sm font-semibold text-brand-700 hover:underline"
           >
             ← 返回岗位广场
           </Link>
@@ -92,7 +86,7 @@ export default async function JobDetailPage({ params }: { params: Params }) {
                       </span>
                     )}
                     {detail.office_mode_name && (
-                      <span className="rounded-md bg-sky-50 px-2 py-1 text-xs font-medium text-sky-800">
+                      <span className="rounded-md bg-brand-50 px-2 py-1 text-xs font-medium text-brand-800">
                         {detail.office_mode_name}
                       </span>
                     )}
@@ -155,12 +149,12 @@ export default async function JobDetailPage({ params }: { params: Params }) {
               <div className="rounded-xl border border-slate-200 bg-white p-5">
                 <h2 className="text-lg font-bold text-slate-950">准备投递</h2>
                 <div className="mt-5 grid gap-3">
-                  {website && <a href={website} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-blue-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-blue-700">访问公司官网 ↗</a>}
+                  {website && <a href={website} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-brand-700">访问公司官网 ↗</a>}
                   {detail.has_contact !== false && <JobContactPanel jobId={detail.id} />}
                   {!website && detail.has_contact === false && <p className="text-sm text-slate-600">招聘方暂未公开投递方式。</p>}
                   <Link
                     href="/resume-agent"
-                    className="inline-flex justify-center rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50"
+                    className="inline-flex justify-center rounded-lg border border-slate-200 px-4 py-2.5 text-sm font-semibold text-brand-700 hover:bg-brand-50"
                   >
                     简历优化 Agent
                   </Link>

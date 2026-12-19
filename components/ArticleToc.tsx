@@ -148,7 +148,7 @@ export default function ArticleToc({ content }: ArticleTocProps) {
                     onClick={() => handleClick(item.id)}
                     className={`w-full rounded-xl py-2 pr-3 text-left text-sm transition-all ${
                       isActive
-                        ? 'bg-sky-50 font-semibold text-sky-700 shadow-[inset_0_0_0_1px_rgba(125,211,252,0.45)]'
+                        ? 'bg-brand-50 font-semibold text-brand-700 shadow-[inset_0_0_0_1px_rgba(255,153,148,0.45)]'
                         : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
                     }`}
                     style={{ paddingLeft: `${paddingLeft}px` }}

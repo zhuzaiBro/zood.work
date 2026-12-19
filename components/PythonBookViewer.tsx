@@ -37,7 +37,7 @@ export default function PythonBookViewer({ sections }: PythonBookViewerProps) {
     <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
       <aside className="rounded-3xl border border-slate-200 bg-white/80 p-4 shadow-sm">
         <div className="mb-4 border-b border-slate-100 pb-4">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-sky-500">Python Book</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand-500">Python Book</p>
           <h3 className="mt-2 text-lg font-bold text-slate-950">边学边查的轻文档</h3>
           <p className="mt-2 text-sm leading-6 text-slate-500">
             参考文档站的学习节奏，整理成更适合课程页内连续阅读的版本。
@@ -55,7 +55,7 @@ export default function PythonBookViewer({ sections }: PythonBookViewerProps) {
                 onClick={() => setActiveId(section.id)}
                 className={`w-full rounded-2xl px-4 py-3 text-left transition ${
                   isActive
-                    ? 'bg-sky-50 text-sky-700 shadow-[inset_0_0_0_1px_rgba(125,211,252,0.48)]'
+                    ? 'bg-brand-50 text-brand-700 shadow-[inset_0_0_0_1px_rgba(255,153,148,0.48)]'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
@@ -70,10 +70,10 @@ export default function PythonBookViewer({ sections }: PythonBookViewerProps) {
       </aside>
 
       <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_24px_70px_rgba(148,163,184,0.14)]">
-        <div className="border-b border-slate-100 bg-[linear-gradient(180deg,#fbfdff_0%,#f5f9ff_100%)] px-6 py-5 sm:px-8">
+        <div className="border-b border-slate-100 bg-zinc-50 px-6 py-5 sm:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-sky-600">Python Book</p>
+              <p className="text-sm font-semibold text-brand-600">Python Book</p>
               <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">
                 {activeSection.title}
               </h2>

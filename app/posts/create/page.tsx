@@ -336,7 +336,7 @@ export default function CreatePostPage() {
         <p className="mt-3 text-sm text-slate-500">登录后会回到这个编辑页。</p>
         <Link
           href="/login?redirect=/posts/create"
-          className="mt-6 inline-flex rounded-full bg-[#1f6feb] px-5 py-2 text-sm font-bold text-white"
+          className="mt-6 inline-flex rounded-full bg-brand-600 px-5 py-2 text-sm font-bold text-white"
         >
           去登录
         </Link>
@@ -345,9 +345,9 @@ export default function CreatePostPage() {
   }
 
   return (
-      <div className="min-h-screen bg-[linear-gradient(180deg,#f8fbff_0%,#f3f7fc_34%,#f6f8fb_100%)] text-slate-900">
+      <div className="min-h-screen bg-zinc-50 text-slate-900">
         <form onSubmit={(e) => handleSubmit(e)} className="min-h-screen">
-        <div className="sticky top-[var(--site-header-height)] z-40 bg-[#f7fafe]/88 backdrop-blur-xl">
+        <div className="sticky top-[var(--site-header-height)] z-40 bg-zinc-50/88 backdrop-blur-xl">
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-2 sm:h-16 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-0 lg:px-8">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <Link
@@ -387,7 +387,7 @@ export default function CreatePostPage() {
                 type="button"
                 onClick={(e) => handleSubmit(e as any, true)}
                 disabled={isSubmitting}
-                className="rounded-full bg-[#1f6feb] px-5 py-2 text-sm font-bold text-white shadow-[0_12px_30px_rgba(31,111,235,0.22)] transition-all hover:-translate-y-0.5 hover:bg-[#1a5fd0] disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-full bg-brand-600 px-5 py-2 text-sm font-bold text-white shadow-[0_12px_30px_rgba(219,30,36,0.22)] transition-all hover:-translate-y-0.5 hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSubmitting ? '发布中...' : '发布'}
               </button>
@@ -523,7 +523,7 @@ export default function CreatePostPage() {
                     type="button"
                     onClick={() => bannerInputRef.current?.click()}
                     disabled={isSubmitting}
-                    className="flex w-full items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm font-semibold text-slate-500 transition-colors hover:border-sky-300 hover:bg-sky-50 hover:text-sky-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="flex w-full items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm font-semibold text-slate-500 transition-colors hover:border-brand-300 hover:bg-brand-50 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {bannerPreviewUrl ? '更换封面图' : '上传封面图'}
                   </button>
@@ -547,7 +547,7 @@ export default function CreatePostPage() {
                           disabled={isSubmitting}
                           className={`rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
                             selectedCategories.includes(category.id)
-                              ? 'bg-sky-500 text-white shadow-sm'
+                              ? 'bg-brand-500 text-white shadow-sm'
                               : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                           } disabled:cursor-not-allowed disabled:opacity-60`}
                         >
@@ -564,7 +564,7 @@ export default function CreatePostPage() {
                     onClick={() => setPublished((value) => !value)}
                     className={`rounded-2xl border px-4 py-3 text-left transition-colors ${
                       published
-                        ? 'border-sky-300 bg-sky-50 text-sky-700'
+                        ? 'border-brand-300 bg-brand-50 text-brand-700'
                         : 'border-slate-200 bg-slate-50 text-slate-600'
                     }`}
                   >
@@ -621,7 +621,7 @@ export default function CreatePostPage() {
             type="button"
             onClick={(e) => handleSubmit(e as any, true)}
             disabled={isSubmitting}
-            className="ml-auto rounded-full bg-[#1f6feb] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            className="ml-auto rounded-full bg-brand-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
           >
             {isSubmitting ? '发布中...' : '发布'}
           </button>

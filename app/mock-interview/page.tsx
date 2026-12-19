@@ -1,4 +1,11 @@
+import { pageMetadata } from '@/lib/site-positioning';
 import Link from 'next/link';
+
+export const metadata = pageMetadata({
+  path: '/mock-interview',
+  title: '模拟面试',
+  description: '从目标岗位和简历出发，练习项目经历、专业技能和场景题的回答。',
+});
 
 const INTERVIEW_TYPES = [
   {
@@ -33,7 +40,7 @@ const INTERVIEW_TYPES = [
 
 export default function MockInterviewPage() {
   return (
-    <div className="min-h-screen mt-[-5rem] bg-gray-50 pt-40 pb-12 bg-gradient-to-b from-blue-50 to-gray-50">
+    <div className="min-h-screen mt-[-5rem] bg-gray-50 pt-40 pb-12 bg-zinc-50">
       <div className="container mx-auto px-4 max-w-5xl">
         <div className="mb-8">
           <Link href="/interview" className="inline-flex items-center text-gray-500 hover:text-gray-900 transition-colors">
@@ -60,7 +67,7 @@ export default function MockInterviewPage() {
                 relative block p-8 bg-white rounded-2xl border border-gray-100 shadow-sm transition-all
                 ${type.disabled 
                   ? 'opacity-60 cursor-not-allowed bg-gray-50' 
-                  : 'hover:shadow-md hover:border-blue-100 hover:-translate-y-1 cursor-pointer'
+                  : 'hover:shadow-md hover:border-brand-100 hover:-translate-y-1 cursor-pointer'
                 }
               `}
             >
@@ -94,7 +101,7 @@ export default function MockInterviewPage() {
                           key={tag} 
                           className={`
                             text-xs px-2 py-0.5 rounded font-medium
-                            ${i === 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-blue-50 text-blue-600'}
+                            ${i === 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-brand-50 text-brand-600'}
                           `}
                         >
                           {tag}
@@ -115,4 +122,3 @@ export default function MockInterviewPage() {
     </div>
   );
 }
-

@@ -51,12 +51,12 @@ export default function QuestionCollectionBrowser({ questions }: QuestionCollect
               <svg aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35m2.35-5.15a7.5 7.5 0 11-15 0 7.5 7.5 0 0115 0z" />
               </svg>
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索题目或标签" className="h-10 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索题目或标签" className="h-10 w-full rounded-md border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100" />
             </div>
-            <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-sky-400">
+            <select value={difficulty} onChange={(event) => setDifficulty(event.target.value)} className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-400">
               <option>全部难度</option><option>简单</option><option>中等</option><option>困难</option>
             </select>
-            <select value={access} onChange={(event) => setAccess(event.target.value)} className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-sky-400">
+            <select value={access} onChange={(event) => setAccess(event.target.value)} className="h-10 rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-brand-400">
               <option>全部题目</option><option>免费题目</option><option>会员题目</option>
             </select>
           </div>
@@ -67,18 +67,18 @@ export default function QuestionCollectionBrowser({ questions }: QuestionCollect
         {visibleQuestions.map((question) => {
           const originalIndex = questions.findIndex((item) => item.id === question.id);
           return (
-            <Link key={question.id} href={`/question/${question.id}`} className="group grid gap-3 px-4 py-4 transition hover:bg-sky-50/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-500 sm:grid-cols-[44px_minmax(0,1fr)_auto] sm:items-center sm:px-5">
+            <Link key={question.id} href={`/question/${question.id}`} className="group grid gap-3 px-4 py-4 transition hover:bg-brand-50/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 sm:grid-cols-[44px_minmax(0,1fr)_auto] sm:items-center sm:px-5">
               <span className="hidden font-mono text-xs font-bold text-slate-400 sm:block">{String(originalIndex + 1).padStart(2, '0')}</span>
               <div className="min-w-0">
                 <div className="flex items-start gap-2">
-                  <h3 className="font-semibold leading-6 text-slate-900 transition group-hover:text-sky-700">{question.title}</h3>
+                  <h3 className="font-semibold leading-6 text-slate-900 transition group-hover:text-brand-700">{question.title}</h3>
                   {question.isVip && <span className="mt-0.5 shrink-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-700">VIP</span>}
                 </div>
                 {question.tags.length > 0 && <p className="mt-1 truncate text-xs text-slate-400">{question.tags.map((tag) => tag.name).join(' · ')}</p>}
               </div>
               <div className="flex items-center justify-between gap-4 sm:justify-end">
                 <QuestionDifficulty difficulty={question.difficulty} />
-                <svg className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                <svg className="h-4 w-4 text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               </div>
             </Link>
           );
@@ -90,7 +90,7 @@ export default function QuestionCollectionBrowser({ questions }: QuestionCollect
       <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500 sm:px-5">
         <span>显示 {visibleQuestions.length} / {questions.length} 道题目</span>
         {(query || difficulty !== '全部难度' || access !== '全部题目') && (
-          <button type="button" onClick={() => { setQuery(''); setDifficulty('全部难度'); setAccess('全部题目'); }} className="font-semibold text-sky-700 hover:text-sky-900">清除筛选</button>
+          <button type="button" onClick={() => { setQuery(''); setDifficulty('全部难度'); setAccess('全部题目'); }} className="font-semibold text-brand-700 hover:text-brand-900">清除筛选</button>
         )}
       </div>
     </section>

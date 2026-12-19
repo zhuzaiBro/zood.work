@@ -93,9 +93,9 @@ export default function ComprehensiveInterviewPage() {
                   <div
                     className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold shrink-0 transition-colors
                       ${step.completed 
-                        ? 'bg-blue-50 text-blue-600' 
+                        ? 'bg-brand-50 text-brand-600'
                         : step.current 
-                          ? 'bg-blue-600 text-white shadow-sm' 
+                          ? 'bg-brand-600 text-white shadow-sm'
                           : 'bg-gray-100 text-gray-400'
                       }
                     `}
@@ -117,7 +117,7 @@ export default function ComprehensiveInterviewPage() {
                   </span>
                 </div>
                 {index < steps.length - 1 && (
-                  <div className={`flex-1 h-0.5 mx-4 ${step.completed ? 'bg-blue-200' : 'bg-gray-100'}`} />
+                  <div className={`flex-1 h-0.5 mx-4 ${step.completed ? 'bg-brand-200' : 'bg-gray-100'}`} />
                 )}
               </div>
             ))}
@@ -138,7 +138,7 @@ export default function ComprehensiveInterviewPage() {
                     <select 
                       value={positionData.position}
                       onChange={(e) => setPositionData({...positionData, position: e.target.value})}
-                      className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none"
+                      className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all appearance-none"
                     >
                       <option value="Java后端开发">Java后端开发</option>
                       <option value="前端开发">前端开发</option>
@@ -154,7 +154,7 @@ export default function ComprehensiveInterviewPage() {
                     <select 
                       value={positionData.experience}
                       onChange={(e) => setPositionData({...positionData, experience: e.target.value})}
-                      className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none"
+                      className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all appearance-none"
                     >
                       <option value="校招应届">校招应届</option>
                       <option value="1-3年">1-3年</option>
@@ -172,7 +172,7 @@ export default function ComprehensiveInterviewPage() {
                       type="number" 
                       value={positionData.salaryMin}
                       onChange={(e) => setPositionData({...positionData, salaryMin: e.target.value})}
-                      className="w-32 p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 text-center"
+                      className="w-32 p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 text-center"
                     />
                     <span className="text-gray-400">~</span>
                     <div className="relative">
@@ -180,7 +180,7 @@ export default function ComprehensiveInterviewPage() {
                         type="number" 
                         value={positionData.salaryMax}
                         onChange={(e) => setPositionData({...positionData, salaryMax: e.target.value})}
-                        className="w-40 p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 pl-4 pr-12 text-center"
+                        className="w-40 p-2.5 border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 pl-4 pr-12 text-center"
                       />
                       <span className="absolute right-0 top-0 bottom-0 flex items-center px-3 bg-gray-50 border-l border-gray-200 rounded-r-lg text-gray-500 text-sm">
                         K/月
@@ -197,7 +197,7 @@ export default function ComprehensiveInterviewPage() {
                       value={positionData.jd}
                       onChange={(e) => setPositionData({...positionData, jd: e.target.value})}
                       rows={6}
-                      className="w-full p-4 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 resize-none text-sm leading-relaxed"
+                      className="w-full p-4 border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 resize-none text-sm leading-relaxed"
                       placeholder="请输入岗位职责和要求..."
                     />
                     <div className="absolute bottom-3 right-3 text-gray-400 text-xs">
@@ -229,11 +229,11 @@ export default function ComprehensiveInterviewPage() {
                       <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-100 space-y-4 animate-fade-in">
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">公司名称</label>
-                          <input type="text" className="w-full p-2 border border-gray-200 rounded focus:outline-none focus:border-blue-500" placeholder="请输入公司名称" />
+                          <input type="text" className="w-full p-2 border border-gray-200 rounded focus:outline-none focus:border-brand-500" placeholder="请输入公司名称" />
                         </div>
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">所属行业</label>
-                          <input type="text" className="w-full p-2 border border-gray-200 rounded focus:outline-none focus:border-blue-500" placeholder="例如：互联网/电商" />
+                          <input type="text" className="w-full p-2 border border-gray-200 rounded focus:outline-none focus:border-brand-500" placeholder="例如：互联网/电商" />
                         </div>
                       </div>
                     )}
@@ -254,7 +254,7 @@ export default function ComprehensiveInterviewPage() {
                   <label className="col-span-2 text-right font-medium text-gray-700 pt-2">我的简历</label>
                   <div className="col-span-10">
                     <div className="flex items-center gap-3 mb-4">
-                      <button className="px-4 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors flex items-center gap-2">
+                      <button className="px-4 py-1.5 bg-brand-600 text-white text-sm font-medium rounded-md hover:bg-brand-700 transition-colors flex items-center gap-2">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                         </svg>
@@ -264,11 +264,11 @@ export default function ComprehensiveInterviewPage() {
                     
                     <div className="bg-gray-50 border border-dashed border-gray-200 rounded-xl p-12 flex flex-col items-center justify-center text-center">
                       <p className="text-gray-500 mb-3">还没有简历？可以使用在线工具快速创建</p>
-                      <a href="#" className="text-blue-600 hover:text-blue-700 hover:underline flex items-center gap-1">
+                      <a href="#" className="text-brand-600 hover:text-brand-700 hover:underline flex items-center gap-1">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                         </svg>
-                        前往ZOOD简历创建
+                        前往简历优化
                       </a>
                     </div>
                   </div>
@@ -282,7 +282,7 @@ export default function ComprehensiveInterviewPage() {
                       value={personalData.description}
                       onChange={(e) => setPersonalData({...personalData, description: e.target.value})}
                       rows={6}
-                      className="w-full p-4 border border-blue-300 rounded-lg focus:outline-none focus:border-blue-500 resize-none text-sm leading-relaxed placeholder-gray-300"
+                      className="w-full p-4 border border-brand-300 rounded-lg focus:outline-none focus:border-brand-500 resize-none text-sm leading-relaxed placeholder-gray-300"
                       placeholder="例如：5年Java后端开发经验，熟悉Spring Boot、微服务架构，有大型项目经验..."
                     />
                     <div className="absolute bottom-3 right-3 text-gray-400 text-xs">
@@ -314,7 +314,7 @@ export default function ComprehensiveInterviewPage() {
                       <div className="mt-4 p-4 bg-gray-50 rounded-lg border border-gray-100 space-y-4 animate-fade-in">
                         <div>
                           <label className="block text-sm font-medium text-gray-700 mb-1">其他技能</label>
-                          <input type="text" className="w-full p-2 border border-gray-200 rounded focus:outline-none focus:border-blue-500" placeholder="请输入其他相关技能" />
+                          <input type="text" className="w-full p-2 border border-gray-200 rounded focus:outline-none focus:border-brand-500" placeholder="请输入其他相关技能" />
                         </div>
                       </div>
                     )}
@@ -333,7 +333,7 @@ export default function ComprehensiveInterviewPage() {
                     <select 
                       value={settingsData.focus}
                       onChange={(e) => setSettingsData({...settingsData, focus: e.target.value})}
-                      className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none text-gray-500 cursor-not-allowed"
+                      className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all appearance-none text-gray-500 cursor-not-allowed"
                       disabled
                     >
                       <option value="综合面试">综合面试</option>
@@ -348,7 +348,7 @@ export default function ComprehensiveInterviewPage() {
                     <select 
                       value={settingsData.duration}
                       onChange={(e) => setSettingsData({...settingsData, duration: e.target.value})}
-                      className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none"
+                      className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all appearance-none"
                     >
                       <option value="30 分钟">30 分钟</option>
                       <option value="45 分钟">45 分钟</option>
@@ -365,7 +365,7 @@ export default function ComprehensiveInterviewPage() {
                     <select 
                       value={settingsData.difficulty}
                       onChange={(e) => setSettingsData({...settingsData, difficulty: e.target.value})}
-                      className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none"
+                      className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all appearance-none"
                     >
                       <option value="简单">简单</option>
                       <option value="中等">中等</option>
@@ -382,9 +382,9 @@ export default function ComprehensiveInterviewPage() {
                     <select 
                       value={settingsData.interviewer}
                       onChange={(e) => setSettingsData({...settingsData, interviewer: e.target.value})}
-                      className="w-full p-2.5 bg-white border border-blue-500 rounded-lg focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all appearance-none text-gray-900"
+                      className="w-full p-2.5 bg-white border border-brand-500 rounded-lg focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all appearance-none text-gray-900"
                     >
-                      <option value="ZOOD">ZOOD</option>
+                      <option value="ZOOD">TAVA</option>
                       <option value="兵哥">兵哥</option>
                       <option value="Alan">Alan</option>
                     </select>
@@ -415,7 +415,7 @@ export default function ComprehensiveInterviewPage() {
               </button>
               <button 
                 onClick={handleNext}
-                className="px-8 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow-sm transition-colors flex items-center gap-2"
+                className="px-8 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-medium rounded-lg shadow-sm transition-colors flex items-center gap-2"
               >
                 {currentStep === 4 ? '预览配置' : '下一步'}
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -484,7 +484,7 @@ export default function ComprehensiveInterviewPage() {
               </button>
               <button 
                 onClick={handleCreateInterview}
-                className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-lg shadow-blue-200 transition-all transform hover:-translate-y-0.5"
+                className="flex-1 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg shadow-lg shadow-brand-200 transition-all transform hover:-translate-y-0.5"
               >
                 创建面试
               </button>

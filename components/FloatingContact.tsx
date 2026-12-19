@@ -29,11 +29,11 @@ export default function FloatingContact() {
     <div className="fixed bottom-8 right-6 z-40 flex flex-col items-end gap-4 floating-contact sm:right-8">
       {/* 展开的菜单 */}
       <div
-        className="flex origin-bottom-right flex-col gap-2 rounded-full border border-sky-300/20 bg-[#07101f]/80 p-2 shadow-[0_18px_45px_rgba(0,0,0,0.36),0_0_28px_rgba(125,211,252,0.12)] backdrop-blur-md"
+        className="flex origin-bottom-right flex-col gap-2 rounded-full border border-brand-300/20 bg-zinc-950/80 p-2 shadow-[0_18px_45px_rgba(0,0,0,0.36),0_0_28px_rgba(255,153,148,0.12)] backdrop-blur-md"
       >
         {/* VIP 会员弹窗 */}
         <div 
-          className={`absolute bottom-0 right-16 w-80 rounded-2xl border border-sky-300/20 bg-[#07101f]/95 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-300 origin-bottom-right ${
+          className={`absolute bottom-0 right-16 w-80 rounded-2xl border border-brand-300/20 bg-zinc-950/95 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-300 origin-bottom-right ${
             showVIP ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none hidden'
           }`}
         >
@@ -41,21 +41,21 @@ export default function FloatingContact() {
             {/* VIP 标题 */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[linear-gradient(135deg,#5f82ff,#8fe7ff)]">
-                  <span className="text-[#04101f] text-sm font-bold">VIP</span>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600">
+                  <span className="text-white text-sm font-bold">VIP</span>
                 </div>
                 <div>
                   <h3 className="text-white font-bold text-lg">尊享永久会员</h3>
-                  <p className="text-[#8da2c4] text-xs">解锁高质量题解与学习资料</p>
+                  <p className="text-zinc-400 text-xs">解锁高质量题解与学习资料</p>
                 </div>
               </div>
             </div>
 
             {/* 当前用户 VIP 状态 */}
-            <div className="rounded-xl border border-sky-300/10 bg-white/[0.03] p-3">
+            <div className="rounded-xl border border-brand-300/10 bg-white/[0.03] p-3">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-[#8da2c4]">当前等级</span>
-                <span className={`font-bold ${activeVipLevel > 0 ? 'text-sky-200' : 'text-[#60708f]'}`}>
+                <span className="text-zinc-400">当前等级</span>
+                <span className={`font-bold ${activeVipLevel > 0 ? 'text-brand-200' : 'text-zinc-400'}`}>
                   {activeVipLevel > 0 ? `VIP${activeVipLevel}` : '普通用户'}
                 </span>
               </div>
@@ -64,28 +64,28 @@ export default function FloatingContact() {
             {/* 价格 */}
             <div className="text-center py-4">
               <div className="flex items-baseline justify-center gap-2">
-                <span className="rounded-full border border-sky-300/20 bg-sky-300/10 px-2 py-0.5 text-xs text-sky-100">限时优惠</span>
+                <span className="rounded-full border border-brand-300/20 bg-brand-300/10 px-2 py-0.5 text-xs text-brand-100">限时优惠</span>
               </div>
               <div className="flex items-baseline justify-center gap-2 mt-2">
                 <span className="text-white text-xs">¥</span>
                 <span className="text-white text-4xl font-bold">129</span>
-                <span className="text-[#60708f] text-sm line-through">¥399</span>
+                <span className="text-zinc-400 text-sm line-through">¥399</span>
               </div>
-              <p className="text-[#8da2c4] text-xs mt-1">/永久</p>
+              <p className="text-zinc-400 text-xs mt-1">/永久</p>
             </div>
 
             {/* 权益说明 */}
             <div className="space-y-2 text-xs">
-              <div className="flex items-start gap-2 text-[#cbd8f2]">
-                <span className="text-sky-300">✓</span>
+              <div className="flex items-start gap-2 text-zinc-200">
+                <span className="text-brand-300">✓</span>
                 <span>解锁全部企业高频面试题及高质量题解</span>
               </div>
-              <div className="flex items-start gap-2 text-[#cbd8f2]">
-                <span className="text-sky-300">✓</span>
+              <div className="flex items-start gap-2 text-zinc-200">
+                <span className="text-brand-300">✓</span>
                 <span>参与模拟面试，获取百套模拟面试视频</span>
               </div>
-              <div className="flex items-start gap-2 text-[#cbd8f2]">
-                <span className="text-sky-300">✓</span>
+              <div className="flex items-start gap-2 text-zinc-200">
+                <span className="text-brand-300">✓</span>
                 <span>加入永久会员交流群，专属答疑</span>
               </div>
             </div>
@@ -96,7 +96,7 @@ export default function FloatingContact() {
                 setShowVIP(false)
                 setConsultationOpen(true)
               }}
-              className="w-full rounded-xl bg-[linear-gradient(135deg,#5f82ff,#8fe7ff)] px-6 py-3 font-bold text-[#04101f] shadow-[0_16px_34px_rgba(86,145,255,0.28)] transition-all hover:-translate-y-0.5"
+              className="w-full rounded-xl bg-brand-600 px-6 py-3 font-bold text-white shadow-[0_16px_34px_rgba(219,30,36,0.28)] transition-all hover:-translate-y-0.5"
             >
               立即开通 / 提交咨询
             </button>
@@ -107,12 +107,12 @@ export default function FloatingContact() {
                 setShowVIP(false)
                 setShowQR(true)
               }}
-              className="w-full rounded-xl border border-sky-300/20 px-6 py-2.5 text-sm font-medium text-sky-100 transition hover:bg-white/5"
+              className="w-full rounded-xl border border-brand-300/20 px-6 py-2.5 text-sm font-medium text-brand-100 transition hover:bg-white/5"
             >
               或直接扫码添加老师微信
             </button>
             
-            <p className="text-[#60708f] text-xs text-center">
+            <p className="text-zinc-400 text-xs text-center">
               提交手机号和微信号后，我会主动联系你
             </p>
           </div>
@@ -120,38 +120,38 @@ export default function FloatingContact() {
 
         {/* 微信二维码弹窗 */}
         <div 
-          className={`absolute bottom-0 right-16 w-72 rounded-2xl border border-sky-300/20 bg-[#07101f]/95 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-300 origin-bottom-right ${
+          className={`absolute bottom-0 right-16 w-72 rounded-2xl border border-brand-300/20 bg-zinc-950/95 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-300 origin-bottom-right ${
             showQR ? 'opacity-100 scale-100' : 'opacity-0 scale-95 pointer-events-none hidden'
           }`}
         >
           <div className="text-center space-y-4">
             <div>
               <p className="font-bold text-white text-base">扫码添加老师微信</p>
-              <p className="text-xs text-[#8da2c4] mt-1">获取兑换码 · 干货不错过</p>
+              <p className="text-xs text-zinc-400 mt-1">获取兑换码 · 干货不错过</p>
             </div>
             
             {/* 二维码 */}
-            <div className="bg-white w-56 h-56 mx-auto rounded-xl flex items-center justify-center overflow-hidden relative border border-sky-300/20">
+            <div className="bg-white w-56 h-56 mx-auto rounded-xl flex items-center justify-center overflow-hidden relative border border-brand-300/20">
               <div className="absolute inset-0 p-3">
                 <div className="w-full h-full border-4 border-black relative rounded-lg overflow-hidden">
                   <img src="/wechat_qr.png" alt="微信二维码" className="w-full h-full object-contain" />
                   {/* 中心 Logo */}
                   <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-12 h-12 bg-white rounded-lg flex items-center justify-center overflow-hidden border-2 border-white shadow-lg">
-                    <img src="/zood.jpg" alt="Logo" className="w-full h-full object-cover" />
+                    <img src="/brand/tava-icon.png" alt="TAVA社区" className="w-full h-full object-cover" />
                   </div>
                 </div>
               </div>
             </div>
 
             {/* 社交平台链接 */}
-            <div className="pt-3 border-t border-sky-300/10">
-              <p className="text-xs text-[#8da2c4] mb-2">关注我们</p>
+            <div className="pt-3 border-t border-brand-300/10">
+              <p className="text-xs text-zinc-400 mb-2">关注我们</p>
               <div className="flex flex-wrap justify-center gap-3 text-xs">
                 <a 
                   href="https://space.bilibili.com/454191674?spm_id_from=333.1007.0.0" 
                   target="_blank" 
                   rel="noopener noreferrer"
-                  className="text-sky-300 hover:text-white transition-colors"
+                  className="text-brand-300 hover:text-white transition-colors"
                 >
                   B站
                 </a>
@@ -159,7 +159,7 @@ export default function FloatingContact() {
                   target='_blank' 
                   rel="noopener noreferrer" 
                   href='https://www.douyin.com/user/MS4wLjABAAAAQsFM-9LhBVJK68I1BqhJNnAXOlvD380DoYX3VpV-fITk3H2uQbc03vyQcKasPp_E'
-                  className="text-sky-300 hover:text-white transition-colors"
+                  className="text-brand-300 hover:text-white transition-colors"
                 >
                   抖音
                 </a>
@@ -167,7 +167,7 @@ export default function FloatingContact() {
                   target='_blank' 
                   rel="noopener noreferrer" 
                   href='https://www.xiaohongshu.com/user/profile/5d2e64f30000000012002116'
-                  className="text-sky-300 hover:text-white transition-colors"
+                  className="text-brand-300 hover:text-white transition-colors"
                 >
                   小红书
                 </a>
@@ -182,7 +182,7 @@ export default function FloatingContact() {
             setShowVIP(!showVIP)
             setShowQR(false)
           }}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-300/20 bg-sky-300/10 text-sky-100 shadow-[0_0_22px_rgba(125,211,252,0.12)] transition-all hover:scale-110 hover:bg-sky-300/18 hover:text-white"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-300/20 bg-brand-300/10 text-brand-100 shadow-[0_0_22px_rgba(255,153,148,0.12)] transition-all hover:scale-110 hover:bg-brand-300/18 hover:text-white"
           title="开通VIP会员"
         >
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -196,7 +196,7 @@ export default function FloatingContact() {
             setShowQR(!showQR)
             setShowVIP(false)
           }}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-300/20 bg-sky-300/10 text-sky-100 shadow-[0_0_22px_rgba(125,211,252,0.12)] transition-all hover:scale-110 hover:bg-sky-300/18 hover:text-white"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-300/20 bg-brand-300/10 text-brand-100 shadow-[0_0_22px_rgba(255,153,148,0.12)] transition-all hover:scale-110 hover:bg-brand-300/18 hover:text-white"
           title="关注公众号"
         >
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -209,7 +209,7 @@ export default function FloatingContact() {
           href="https://github.com/zhuzaiBro" 
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-sky-300/20 bg-sky-300/10 text-sky-100 shadow-[0_0_22px_rgba(125,211,252,0.12)] transition-all hover:scale-110 hover:bg-sky-300/18 hover:text-white"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-brand-300/20 bg-brand-300/10 text-brand-100 shadow-[0_0_22px_rgba(255,153,148,0.12)] transition-all hover:scale-110 hover:bg-brand-300/18 hover:text-white"
           title="GitHub"
         >
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -231,7 +231,7 @@ export default function FloatingContact() {
           setIsOpen(!isOpen)
         }}
         className={`w-14 h-14 rounded-full shadow-xl flex items-center justify-center text-white transition-all duration-300 ${
-          isOpen ? 'bg-blue-600 rotate-45' : 'bg-blue-500 hover:bg-blue-600'
+          isOpen ? 'bg-brand-600 rotate-45' : 'bg-brand-500 hover:bg-brand-600'
         }`}
       >
         <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

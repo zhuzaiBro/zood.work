@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/lib/utils";
 
-interface Post {
+export interface Post {
   id: string;
   title: string;
   slug: string;
@@ -17,27 +17,28 @@ interface Post {
 
 export default function PostCard({ post }: { post: Post }) {
   return (
-    <Link href={`/posts/${post.slug}`}>
-      <article className="bg-black/30 backdrop-blur-sm border-white/10 border rounded-xl shadow-md overflow-hidden mb-6">
+    <Link href={`/posts/${post.slug}`} className="group block">
+      <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white transition hover:shadow-sm">
         {post.banner ? (
-          <div className="aspect-[2/1] w-full overflow-hidden bg-black/40">
+          <div className="aspect-[2/1] w-full overflow-hidden bg-zinc-100">
             <img
               src={post.banner}
+              loading="lazy"
               alt={`${post.title} 封面`}
               className="h-full w-full object-cover"
             />
           </div>
         ) : null}
         <div className="p-6">
-          <h2 className="text-2xl font-bold mb-2 text-white hover:text-blue-400">
+          <h2 className="mb-2 text-xl font-bold text-zinc-950 group-hover:text-brand-700">
             {post.title}
           </h2>
 
           {post.excerpt && (
-            <p className="text-gray-300 mb-4 line-clamp-3">{post.excerpt}</p>
+            <p className="mb-4 line-clamp-3 leading-7 text-zinc-600">{post.excerpt}</p>
           )}
 
-          <div className="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+          <div className="flex items-center justify-between text-sm text-zinc-500">
             <div className="flex items-center gap-2">
               {post.author?.avatar_url && (
                 <img

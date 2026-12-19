@@ -128,7 +128,7 @@ export default function ProfileContent({ user, profile }: ProfileContentProps) {
             <span>ID: {user.id.substring(0, 18)}...</span>
             <button
               onClick={handleCopyId}
-              className="text-blue-500 hover:text-blue-600"
+              className="text-brand-500 hover:text-brand-600"
               title={copiedId ? '已复制!' : '复制ID'}
             >
               {copiedId ? (
@@ -197,7 +197,7 @@ export default function ProfileContent({ user, profile }: ProfileContentProps) {
           <div className="flex items-center justify-between mb-6">
             <div>
               <h3 className="text-lg font-bold text-gray-900 mb-1">
-                2025 年共发布题解 <span className="text-blue-600">0</span> 次，累计天数：<span className="text-blue-600">0</span> 天
+                2025 年共发布题解 <span className="text-brand-600">0</span> 次，累计天数：<span className="text-brand-600">0</span> 天
               </h3>
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-500">
@@ -237,7 +237,7 @@ export default function ProfileContent({ user, profile }: ProfileContentProps) {
                   onClick={() => setActiveTab(tab.id)}
                   className={`border-b-2 py-4 px-1 text-sm font-medium transition-colors ${
                     activeTab === tab.id
-                      ? 'border-blue-600 text-blue-600'
+                      ? 'border-brand-600 text-brand-600'
                       : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
                   }`}
                 >
@@ -250,19 +250,19 @@ export default function ProfileContent({ user, profile }: ProfileContentProps) {
           {/* 筛选区域 */}
           <div className="p-6 border-b border-gray-200">
             <div className="flex gap-4 items-center flex-wrap">
-              <select className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+              <select className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-brand-500">
                 <option>搜索题目</option>
               </select>
-              <select className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+              <select className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-brand-500">
                 <option>标记</option>
               </select>
-              <select className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+              <select className="px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-brand-500">
                 <option>会员专属</option>
               </select>
               <input 
                 type="text" 
                 placeholder="可选 10 个标签，支持搜索" 
-                className="flex-1 px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-blue-500"
+                className="flex-1 px-4 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-brand-500"
               />
             </div>
           </div>
@@ -284,7 +284,7 @@ export default function ProfileContent({ user, profile }: ProfileContentProps) {
               <button className="px-3 py-1 border border-gray-200 rounded text-sm text-gray-400 cursor-not-allowed" disabled>
                 &gt;
               </button>
-              <select className="ml-2 px-3 py-1 border border-gray-200 rounded text-sm focus:outline-none focus:border-blue-500">
+              <select className="ml-2 px-3 py-1 border border-gray-200 rounded text-sm focus:outline-none focus:border-brand-500">
                 <option>20 条/页</option>
                 <option>50 条/页</option>
                 <option>100 条/页</option>
