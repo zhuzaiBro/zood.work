@@ -19,7 +19,7 @@ export const surfaceFragment = `
   void main() {
     vec3 n = normalize(surface);
     float horizon = max(n.z, 0.);
-    float rim = exp(-6.5 * horizon);
+    float rim = exp(-7.4 * horizon);
     float sun = exp(-7. * n.x * n.x);
     float nearMouse = 1. - smoothstep(.0, .26, length(pointer - surface.xy));
 
@@ -33,12 +33,12 @@ export const surfaceFragment = `
     float dots = 1. - smoothstep(.265 - aa, .265 + aa, length(fract(cell) - .5));
     float visible = smoothstep(.06, .32, horizon);
 
-    vec3 sea = mix(vec3(.055,.027,.034), vec3(.26,.094,.086), pow(1. - horizon, 1.6));
+    vec3 sea = mix(vec3(.055,.027,.034), vec3(.185,.068,.063), pow(1. - horizon, 1.6));
     vec3 landColor = mix(vec3(.53,.087,.055), vec3(.89,.48,.34), 1. - horizon);
     vec3 color = sea + solid * (dots * (.21 + .42 * visible) + .024) * landColor;
     color += nearMouse * vec3(.18,.035,.013) * (1. + 2. * solid * dots);
-    color += vec3(1.,.36,.25) * rim * (.38 + 1.32 * sun);
-    color += vec3(1.,.83,.69) * exp(-43. * horizon * horizon) * (.35 + .95 * sun);
+    color += vec3(1.,.36,.25) * rim * (.33 + 1.12 * sun);
+    color += vec3(1.,.83,.69) * exp(-50. * horizon * horizon) * (.35 + .95 * sun);
     gl_FragColor = vec4(color, 1.);
   }
 `
@@ -46,7 +46,7 @@ export const surfaceFragment = `
 // 所有航线、脉冲、微粒和触碰波纹共用一批顶点，逐帧只更新旋转和少量 uniform。
 export const lightVertex = `
   attribute vec4 light;
-  uniform float time, scale, tappedAt;
+  uniform float time, scale, tappedAt, lift;
   uniform vec2 pointer, origin;
   varying float intensity;
 
@@ -61,6 +61,7 @@ export const lightVertex = `
     float phase = time * light.z - light.y;
 
     if (light.x < .5) {
+      p *= 1.001 + light.w * lift;
       float t = fract(phase);
       float head = 1. - smoothstep(0., .016, min(t, 1. - t));
       float trail = 1. - smoothstep(0., .22, t);

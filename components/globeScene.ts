@@ -3,7 +3,7 @@ import landRows from '@/lib/globe-land.json'
 import { lightFragment, lightVertex, surfaceFragment, surfaceVertex } from './globeShaders'
 
 const DEG = Math.PI / 180
-const SPIN = 2.4 * DEG
+const SPIN = 1.6 * DEG
 
 // 经度、纬度。SphereGeometry 的 0° 经线对应 +X，东经朝 -Z。
 const hubs = {
@@ -65,15 +65,15 @@ function buildLights() {
     const a = locationOf(from)
     const b = locationOf(to)
     const angle = a.angleTo(b)
-    const steps = Math.ceil(angle * 490)
-    const height = Math.min(.112, angle * .25)
+    const steps = Math.ceil(angle * 680)
+    const height = Math.min(1, angle * 2.2)
     for (let j = 0; j <= steps; j++) {
       const t = j / steps
       // 沿大圆等角度插值，起落点贴地，弧顶升高。
       point.copy(a).multiplyScalar(Math.sin((1 - t) * angle))
         .addScaledVector(b, Math.sin(t * angle))
-        .normalize().multiplyScalar(1.002 + height * Math.sin(Math.PI * t))
-      add(point, 0, t + i * .381, .18 + .025 * (i % 4), 1)
+        .normalize()
+      add(point, 0, t + i * .381, .18 + .025 * (i % 4), height * Math.sin(Math.PI * t))
     }
   })
   Object.keys(hubs).forEach((city, i) => add(locationOf(city as City).multiplyScalar(1.005), 1, i, 1, 32))
@@ -101,7 +101,7 @@ export function createGlobe(canvas: HTMLCanvasElement) {
   const origin = new THREE.Vector2()
   const land = landTexture()
   const uniforms = {
-    land: { value: land }, rows: { value: landRows.length },
+    land: { value: land }, rows: { value: landRows.length }, lift: { value: 0 },
     time: { value: 0 }, scale: { value: 1 }, tappedAt: { value: -10 },
     pointer: { value: pointer }, origin: { value: origin },
   }
@@ -114,35 +114,48 @@ export function createGlobe(canvas: HTMLCanvasElement) {
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
   }))
   earth.add(lights)
-  earth.rotation.set(-44 * DEG, -146 * DEG, 0)
+  earth.rotation.set(-43 * DEG, -193 * DEG, 0)
   scene.add(earth)
 
-  let radius = 1
+  const poster = canvas.closest('section')?.querySelector('img')
+  let radiusY = 1
+  let radiusX = 1
   let resolution = 1.5
   function fitCanvas() {
     const { clientWidth: w, clientHeight: h } = canvas
     if (!w || !h) return
-    radius = Math.min(h * 1.8, Math.max(w * .47, Math.min(w * .82, h * 1.42)))
-    const center = radius + h * .245
-    canvas.style.setProperty('--radius', radius + 'px')
+    // 海报地平线顶点距底部 38.1%，左右各 35% 宽处下沉约 16% 高。
+    // 按这三个点拟合相机视野，手机也采用海报裁切前的尺寸。
+    const posterWidth = poster?.clientWidth || w
+    const posterHeight = poster?.clientHeight || h * 2
+    const halfChord = posterWidth * .35
+    const sagitta = posterHeight * .16
+    radiusY = Math.min(posterWidth * .79, posterHeight * .82)
+    radiusX = halfChord / Math.sqrt(1 - (1 - sagitta / radiusY) ** 2)
+    const horizon = Math.max(h * .15, h - posterHeight * .381)
+    const center = radiusY + horizon
+    uniforms.lift.value = Math.min(.12, .85 * horizon / radiusY)
+    uniforms.rows.value = THREE.MathUtils.clamp(Math.round(radiusX * .56), 290, 1000)
+    canvas.style.setProperty('--radius', radiusX + 'px ' + radiusY + 'px')
     canvas.style.setProperty('--center', center + 'px')
-    camera.left = -.5 * w / radius
+    camera.left = -.5 * w / radiusX
     camera.right = -camera.left
-    camera.top = center / radius
-    camera.bottom = camera.top - h / radius
+    camera.top = center / radiusY
+    camera.bottom = camera.top - h / radiusY
     camera.updateProjectionMatrix()
 
     // 只绘制页面可见的球冠，不为整个屏幕或高倍屏分配大画布。
     const ratio = Math.min(window.devicePixelRatio, resolution, Math.sqrt(950000 / (w * h)))
     renderer.setSize(w * ratio, h * ratio, false)
-    uniforms.scale.value = THREE.MathUtils.clamp(radius / 560, .67, 1.15) * ratio
+    uniforms.scale.value = THREE.MathUtils.clamp(radiusX / 690, .67, 1.15) * ratio
   }
   const resize = new ResizeObserver(fitCanvas)
   resize.observe(canvas)
+  if (poster) resize.observe(poster)
 
   let drag: { id: number; x: number; y: number; time: number; distance: number } | null = null
   let velocity = SPIN
-  const locate = (e: PointerEvent) => pointer.set(camera.left + e.offsetX / radius, camera.top - e.offsetY / radius)
+  const locate = (e: PointerEvent) => pointer.set(camera.left + e.offsetX / radiusX, camera.top - e.offsetY / radiusY)
   function down(e: PointerEvent) {
     if (!e.isPrimary || e.button !== 0 || drag) return
     canvas.setPointerCapture(e.pointerId)
@@ -156,9 +169,9 @@ export function createGlobe(canvas: HTMLCanvasElement) {
     if (!drag || drag.id !== e.pointerId) return
     const dx = e.clientX - drag.x
     const dy = e.clientY - drag.y
-    const yaw = dx / (radius * .65)
+    const yaw = dx / (radiusX * .65)
     earth.rotation.y += yaw
-    earth.rotation.x = THREE.MathUtils.clamp(earth.rotation.x + dy / radius, -1.8, .55)
+    earth.rotation.x = THREE.MathUtils.clamp(earth.rotation.x + dy / radiusY, -1.8, .55)
     velocity = THREE.MathUtils.clamp(yaw * 1000 / Math.max(8, e.timeStamp - drag.time), -2, 2)
     drag.distance += Math.abs(dx) + Math.abs(dy)
     drag.x = e.clientX
@@ -186,7 +199,7 @@ export function createGlobe(canvas: HTMLCanvasElement) {
   function render(now: number) {
     frame = requestAnimationFrame(render)
     const interval = drag ? 1000 / 60 : 1000 / 30
-    if (now - previous < interval - 1 || radius === 1) return
+    if (now - previous < interval - 1 || radiusY === 1) return
     const dt = Math.min(.06, (now - previous) / 1000)
     // 只有持续掉帧才降采样，避免短时卡顿造成画布反复重建。
     slowFrames = dt > .047 ? slowFrames + 1 : 0

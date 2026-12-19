@@ -38,7 +38,7 @@
     mask-image: linear-gradient(transparent, #000 13%);
     touch-action: pan-y pinch-zoom;
     background:
-      radial-gradient(circle var(--radius) at 50% var(--center), #ffbba5 99.7%, #ff9879 100%, #eb554429 104%, transparent 114%),
+      radial-gradient(ellipse var(--radius) at 50% var(--center), #ffbba5 99.7%, #ff9879 100%, #eb554429 104%, transparent 114%),
       radial-gradient(ellipse 52% 48% at 50% 37%, #e468538a, #af272a32 55%, transparent);
   }
 
