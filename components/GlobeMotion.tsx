@@ -8,48 +8,60 @@ export default function GlobeMotion() {
 
   useEffect(() => {
     const layer = canvas.current
-    const hero = layer?.closest('section')
-    if (!layer || !hero || !window.WebGL2RenderingContext) return
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    if (!layer || !window.WebGL2RenderingContext || connection?.saveData) return
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     let visible = false
+    let contextLost = false
     let disposed = false
-    let loading = false
+    let requested = false
     let globe: ReturnType<typeof import('./globeScene').createGlobe>
 
     const sync = () => {
-      if (!visible || document.hidden || reduced.matches) {
+      if (!visible || contextLost || document.hidden || reduced.matches) {
         globe?.stop()
       } else if (globe) {
         globe.start()
-      } else if (!loading) {
-        loading = true
+      } else if (!requested) {
+        requested = true
         import('./globeScene').then(({ createGlobe }) => {
           if (disposed) return
-          globe = createGlobe(layer, hero)
-          if (globe) sync()
+          globe = createGlobe(layer)
+          sync()
         }).catch(() => {
           // 网络或显卡不可用时，保留服务端渲染的海报。
+          delete layer.dataset.live
         })
       }
     }
 
-    // 锚点跳转后顶部仍有一小段被固定导航遮住。
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.intersectionRatio >= 0.15
+    const onContext = (event: Event) => {
+      contextLost = event.type === 'webglcontextlost'
+      if (contextLost) delete layer.dataset.live
       sync()
-    }, { threshold: 0.15 })
-    observer.observe(hero)
+    }
+
+    // 只观察地球本身，扣除固定导航遮住的区域。
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      sync()
+    }, { rootMargin: '-74px 0px 0px' })
+    observer.observe(layer)
+    layer.addEventListener('webglcontextlost', onContext)
+    layer.addEventListener('webglcontextrestored', onContext)
     document.addEventListener('visibilitychange', sync)
     reduced.addEventListener('change', sync)
     return () => {
       disposed = true
       observer.disconnect()
+      layer.removeEventListener('webglcontextlost', onContext)
+      layer.removeEventListener('webglcontextrestored', onContext)
       document.removeEventListener('visibilitychange', sync)
       reduced.removeEventListener('change', sync)
       globe?.dispose()
     }
   }, [])
 
-  return <canvas ref={canvas} className={styles.orbit} />
+  return <canvas ref={canvas} aria-hidden className={styles.orbit} />
 }

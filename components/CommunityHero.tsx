@@ -7,10 +7,6 @@ import styles from './CommunityHero.module.css'
 export default function CommunityHero() {
   return (
     <section className={styles.hero} aria-labelledby="home-heading">
-      <div className={styles.artwork} aria-hidden>
-        <Image src="/brand/tava-community.png" alt="" fill preload sizes="(max-width: 800px) 840px, 100vw" />
-        <GlobeMotion />
-      </div>
       <div className={styles.content}>
         <p className={styles.signature} lang="en">TAVA COMMUNITY</p>
         <h1 id="home-heading" className={styles.title}>
@@ -27,6 +23,18 @@ export default function CommunityHero() {
             查看出海岗位 <span aria-hidden className="text-lg">→</span>
           </Link>
         </div>
+      </div>
+      <GlobeMotion />
+      <div className={styles.artwork} aria-hidden>
+        <Image src="/brand/tava-community.png" alt="" fill preload sizes="(max-width: 840px) 840px, 100vw" />
+        {/* 3D 场景就绪后只保留海报上沿和前景飘带。 */}
+        <svg width="0" height="0" className="absolute">
+          <defs>
+            <clipPath id="tava-ribbons" clipPathUnits="objectBoundingBox">
+              <path d="M0 0H1V.24H0Z M0 .623 C.1667 .674 .3333 .893 .5 .938 C.6667 .986 .8333 .854 1 .714 V1 H0Z" />
+            </clipPath>
+          </defs>
+        </svg>
       </div>
     </section>
   )

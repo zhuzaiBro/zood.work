@@ -10,7 +10,7 @@
 /* 保留海报的上沿飘带与地平线，中间留给可搜索、可缩放的标题。 */
 .artwork {
   position: absolute;
-  z-index: -1;
+  z-index: 1;
   inset: 0;
   margin: auto;
   width: max(100%, 52.5rem);
@@ -25,18 +25,32 @@
 }
 
 .orbit {
-  position: absolute;
-  inset: 0;
+  display: block;
   width: 100%;
-  height: 100%;
-  mix-blend-mode: screen;
+  height: clamp(19.5rem, 23.25vw, 24rem);
+  visibility: hidden;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .orbit { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .orbit[data-live] {
+    visibility: visible;
+    cursor: grab;
+    mask-image: linear-gradient(transparent, #000 13%);
+    touch-action: pan-y pinch-zoom;
+    background:
+      radial-gradient(circle var(--radius) at 50% var(--center), #ffbba5 99.7%, #ff9879 100%, #eb554429 104%, transparent 114%),
+      radial-gradient(ellipse 52% 48% at 50% 37%, #e468538a, #af272a32 55%, transparent);
+  }
+
+  .orbit[data-live]:active { cursor: grabbing; }
+
+  .orbit[data-live] + .artwork img {
+    clip-path: url(#tava-ribbons);
+  }
 }
 
 .hero::after {
+  z-index: 1;
   content: '';
   position: absolute;
   inset: 0 0 auto;
@@ -47,9 +61,10 @@
 
 .content {
   position: relative;
+  z-index: 2;
   max-width: 80rem;
   margin-inline: auto;
-  padding: clamp(8.5rem, 9vw, 10rem) 1rem clamp(19.5rem, 23.25vw, 24rem);
+  padding: clamp(8.5rem, 9vw, 10rem) 1rem 0;
 }
 
 .signature {
@@ -97,7 +112,10 @@
 @media (max-width: 40rem) {
   .content {
     padding-top: 7.5rem;
-    padding-bottom: 14.25rem;
+  }
+
+  .orbit {
+    height: 14.25rem;
   }
 
   .content > p:not(.signature) {

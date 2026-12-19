@@ -1,53 +1,86 @@
 import * as THREE from 'three'
+import landRows from '@/lib/globe-land.json'
+import { lightFragment, lightVertex, surfaceFragment, surfaceVertex } from './globeShaders'
 
-// 世界坐标以海报原尺寸为基准，航线起点和终点始终贴合地表。
-const WIDTH = 1672
-const HEIGHT = 941
-const DISTANCE = 1200
-const routes = [
-  // 起点、两个贝塞尔控制点、终点、离地高度
-  [213, 650, 313, 554, 442, 560, 525, 630, 24],
-  [310, 686, 438, 554, 573, 543, 708, 597, 30],
-  [798, 586, 921, 485, 1072, 526, 1189, 652, 32],
-  [1158, 626, 1260, 532, 1421, 590, 1506, 736, 20],
-  [477, 681, 595, 584, 723, 582, 867, 683, 180],
-  [867, 683, 978, 580, 1111, 620, 1196, 720, 135],
-  [1196, 720, 1116, 711, 1047, 733, 965, 794, 95],
-  [965, 794, 953, 743, 929, 722, 867, 683, 65],
+const DEG = Math.PI / 180
+const SPIN = 2.4 * DEG
+
+// 经度、纬度。SphereGeometry 的 0° 经线对应 +X，东经朝 -Z。
+const hubs = {
+  shanghai: [121.47, 31.23], tokyo: [139.69, 35.68], singapore: [103.82, 1.35],
+  bangkok: [100.5, 13.75], mumbai: [72.88, 19.08], delhi: [77.21, 28.61],
+  dubai: [55.27, 25.2], nairobi: [36.82, -1.29],
+  london: [-.13, 51.51], madrid: [-3.7, 40.42], istanbul: [28.98, 41.01],
+  lagos: [3.38, 6.52], newYork: [-74.01, 40.71], mexico: [-99.13, 19.43],
+  sanFrancisco: [-122.42, 37.77], honolulu: [-157.86, 21.31], sydney: [151.21, -33.87],
+  saoPaulo: [-46.63, -23.55], lima: [-77.04, -12.05], auckland: [174.76, -36.85],
+  manila: [120.98, 14.6], seattle: [-122.33, 47.61], capeTown: [18.42, -33.93],
+} as const
+
+type City = keyof typeof hubs
+const routes: [City, City][] = [
+  ['shanghai', 'tokyo'], ['shanghai', 'singapore'], ['singapore', 'delhi'],
+  ['bangkok', 'shanghai'], ['mumbai', 'bangkok'], ['dubai', 'mumbai'],
+  ['delhi', 'shanghai'], ['delhi', 'dubai'], ['dubai', 'istanbul'], ['istanbul', 'london'],
+  ['nairobi', 'dubai'], ['istanbul', 'delhi'], ['lagos', 'dubai'],
+  ['madrid', 'lagos'], ['lagos', 'nairobi'], ['nairobi', 'bangkok'],
+  ['london', 'newYork'], ['newYork', 'sanFrancisco'], ['mexico', 'newYork'],
+  ['sanFrancisco', 'honolulu'], ['honolulu', 'tokyo'], ['tokyo', 'seattle'],
+  ['honolulu', 'lima'], ['manila', 'honolulu'],
+  ['seattle', 'sanFrancisco'], ['tokyo', 'manila'], ['manila', 'sydney'],
+  ['singapore', 'sydney'], ['sydney', 'auckland'], ['auckland', 'honolulu'],
+  ['mexico', 'lima'], ['lima', 'saoPaulo'], ['saoPaulo', 'lagos'],
+  ['nairobi', 'capeTown'], ['capeTown', 'saoPaulo'], ['madrid', 'istanbul'],
 ]
+
+function locationOf(city: City) {
+  const [lon, lat] = hubs[city]
+  const radius = Math.cos(lat * DEG)
+  return new THREE.Vector3(radius * Math.cos(lon * DEG), Math.sin(lat * DEG), -radius * Math.sin(lon * DEG))
+}
+
+function landTexture() {
+  const width = landRows.length * 2
+  const data = new Uint8Array(width * landRows.length)
+  landRows.forEach((spans, row) => {
+    for (let i = 0; i < spans.length; i += 2) {
+      data.fill(255, row * width + spans[i], row * width + spans[i + 1])
+    }
+  })
+  const texture = new THREE.DataTexture(data, width, landRows.length, THREE.RedFormat)
+  texture.needsUpdate = true
+  return texture
+}
 
 function buildLights() {
   const positions: number[] = []
   const attributes: number[] = []
-  const point = (x: number, y: number, z = 0) =>
-    new THREE.Vector3(x - WIDTH / 2, HEIGHT / 2 - y, z)
   function add(p: THREE.Vector3, kind: number, phase: number, speed: number, size: number) {
     positions.push(p.x, p.y, p.z)
     attributes.push(kind, phase, speed, size)
   }
 
-  routes.forEach(([x, y, cx, cy, dx, dy, endX, endY, lift], i) => {
-    const arc = new THREE.CubicBezierCurve3(
-      point(x, y), point(cx, cy, lift), point(dx, dy, lift), point(endX, endY),
-    )
-    const steps = Math.ceil(arc.getLength() / 1.2)
+  const point = new THREE.Vector3()
+  routes.forEach(([from, to], i) => {
+    const a = locationOf(from)
+    const b = locationOf(to)
+    const angle = a.angleTo(b)
+    const steps = Math.ceil(angle * 490)
+    const height = Math.min(.112, angle * .25)
     for (let j = 0; j <= steps; j++) {
       const t = j / steps
-      add(arc.getPointAt(t), 0, t + i * 0.381, 0.18 + 0.025 * (i % 4), 1)
+      // 沿大圆等角度插值，起落点贴地，弧顶升高。
+      point.copy(a).multiplyScalar(Math.sin((1 - t) * angle))
+        .addScaledVector(b, Math.sin(t * angle))
+        .normalize().multiplyScalar(1.002 + height * Math.sin(Math.PI * t))
+      add(point, 0, t + i * .381, .18 + .025 * (i % 4), 1)
     }
-    add(arc.v0, 1, i, 1, 34)
   })
-
-  // 空中微粒分布在不同景深，避开标题和操作区。
-  for (let i = 0; i < 480; i++) {
-    const x = Math.random() * WIDTH
-    const y = 90 + Math.random() * 694
-    if (Math.abs(x - WIDTH / 2) < 415 && y < 550) continue
-    add(point(x, y, Math.random() * 420 - 240), 2, i * 2.4, 0.4 + Math.random(), 2 + Math.random() * 3)
-  }
-  for (let i = 0; i < 220; i++) {
-    const angle = i * Math.PI * 2 / 220
-    add(new THREE.Vector3(Math.cos(angle), Math.sin(angle), 0), 3, angle, Math.random(), 4)
+  Object.keys(hubs).forEach((city, i) => add(locationOf(city as City).multiplyScalar(1.005), 1, i, 1, 32))
+  for (let i = 0; i < 230; i++) {
+    add(point.set(Math.random() * 3 - 1.5, .35 + Math.random() * .8, -.8), 2, i * 2.4, .4 + Math.random(), 2 + Math.random() * 3)
+    const angle = i * Math.PI * 2 / 230
+    add(point.set(Math.cos(angle), Math.sin(angle), 0), 3, angle, Math.random(), 4)
   }
 
   const geometry = new THREE.BufferGeometry()
@@ -56,155 +89,157 @@ function buildLights() {
   return geometry
 }
 
-const vertexShader = `
-  attribute vec4 light;
-  uniform float time, scale, tappedAt;
-  uniform vec2 pointer, origin;
-  varying float intensity;
-
-  void main() {
-    vec3 p = position;
-    float elapsed = time - tappedAt;
-    float fade = max(0., 1. - elapsed / 1.6);
-    float radius = 320. * (1. - fade * fade);
-    float distanceToTap = length(p.xy - origin);
-    float wave = fade * (1. - smoothstep(0., 55., abs(distanceToTap - radius)));
-    float hover = 1. - smoothstep(0., 210., length(p.xy - pointer));
-    float size = light.w;
-    float phase = time * light.z - light.y;
-
-    if (light.x < 0.5) {
-      // 航线上同一束光的尾迹及亮点
-      float t = fract(phase);
-      float head = 1. - smoothstep(0., .019, min(t, 1. - t));
-      float trail = 1. - smoothstep(0., .24, t);
-      size = 3. + 4. * trail + 21. * head + 4. * hover + 6. * wave;
-      intensity = .17 + .29 * trail + .48 * head + .31 * hover + .45 * wave;
-    } else if (light.x < 1.5) {
-      float pulse = .5 + .5 * sin(phase * 2.8);
-      size *= .83 + .36 * pulse + hover + wave;
-      intensity = .8 + .45 * pulse + hover + wave;
-    } else if (light.x < 2.5) {
-      p.y += 19. * sin(phase * .55);
-      p.x += 12. * cos(phase * .35);
-      p.xy += (pointer - p.xy) * hover * .17;
-      size *= 1. + hover * 1.8 + wave * 2.;
-      intensity = .44 + .33 * sin(phase * 1.7) + hover + wave;
-    } else {
-      p.xy = origin + p.xy * (radius + light.z * elapsed * 30.);
-      intensity = fade * fade * (.55 + light.z);
-      size *= fade + fade * fade;
-    }
-
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.);
-    gl_PointSize = max(1., size * scale * 1200. / gl_Position.w);
-  }
-`
-
-const fragmentShader = `
-  varying float intensity;
-  void main() {
-    float r = length(gl_PointCoord - .5) * 2.;
-    float core = 1. - smoothstep(.02, .30, r);
-    float glow = pow(max(0., 1. - r), 2.);
-    vec3 color = mix(vec3(1., .15, .07), vec3(1., .92, .76), core);
-    gl_FragColor = vec4(color, clamp((.45 * glow + .78 * core) * intensity, 0., 1.));
-  }
-`
-
-export function createGlobe(canvas: HTMLCanvasElement, hero: HTMLElement) {
+export function createGlobe(canvas: HTMLCanvasElement) {
   const context = canvas.getContext('webgl2', { alpha: true, powerPreference: 'low-power' })
   if (!context) return
   const renderer = new THREE.WebGLRenderer({ canvas, context, alpha: true })
   const scene = new THREE.Scene()
-  const fov = 2 * Math.atan(HEIGHT / (2 * DISTANCE)) * 180 / Math.PI
-  const camera = new THREE.PerspectiveCamera(fov, WIDTH / HEIGHT, 1, 2500)
-  camera.position.z = DISTANCE
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 8)
+  camera.position.z = 3
 
-  const pointer = new THREE.Vector2(-3000, -3000)
+  const pointer = new THREE.Vector2(-10, -10)
   const origin = new THREE.Vector2()
+  const land = landTexture()
   const uniforms = {
+    land: { value: land }, rows: { value: landRows.length },
     time: { value: 0 }, scale: { value: 1 }, tappedAt: { value: -10 },
     pointer: { value: pointer }, origin: { value: origin },
   }
-  const geometry = buildLights()
-  const material = new THREE.ShaderMaterial({
-    uniforms, vertexShader, fragmentShader, transparent: true,
-    blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false,
-  })
-  scene.add(new THREE.Points(geometry, material))
+  const earth = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 160, 88),
+    new THREE.ShaderMaterial({ uniforms, vertexShader: surfaceVertex, fragmentShader: surfaceFragment }),
+  )
+  const lights = new THREE.Points(buildLights(), new THREE.ShaderMaterial({
+    uniforms, vertexShader: lightVertex, fragmentShader: lightFragment,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  }))
+  earth.add(lights)
+  earth.rotation.set(-44 * DEG, -146 * DEG, 0)
+  scene.add(earth)
 
-  const resize = new ResizeObserver(() => {
-    const { clientWidth: width, clientHeight: height } = canvas
-    const ratio = Math.min(window.devicePixelRatio, 1.5, 2400 / width)
-    renderer.setSize(width * ratio, height * ratio, false)
-    uniforms.scale.value = Math.max(.72, width / WIDTH) * ratio
-  })
+  let radius = 1
+  let resolution = 1.5
+  function fitCanvas() {
+    const { clientWidth: w, clientHeight: h } = canvas
+    if (!w || !h) return
+    radius = Math.min(h * 1.8, Math.max(w * .47, Math.min(w * .82, h * 1.42)))
+    const center = radius + h * .245
+    canvas.style.setProperty('--radius', radius + 'px')
+    canvas.style.setProperty('--center', center + 'px')
+    camera.left = -.5 * w / radius
+    camera.right = -camera.left
+    camera.top = center / radius
+    camera.bottom = camera.top - h / radius
+    camera.updateProjectionMatrix()
+
+    // 只绘制页面可见的球冠，不为整个屏幕或高倍屏分配大画布。
+    const ratio = Math.min(window.devicePixelRatio, resolution, Math.sqrt(950000 / (w * h)))
+    renderer.setSize(w * ratio, h * ratio, false)
+    uniforms.scale.value = THREE.MathUtils.clamp(radius / 560, .67, 1.15) * ratio
+  }
+  const resize = new ResizeObserver(fitCanvas)
   resize.observe(canvas)
 
-  function locate(event: MouseEvent, target: THREE.Vector2) {
-    const rect = canvas.getBoundingClientRect()
-    target.set(
-      ((event.clientX - rect.left) / rect.width - .5) * WIDTH,
-      (.5 - (event.clientY - rect.top) / rect.height) * HEIGHT,
-    )
+  let drag: { id: number; x: number; y: number; time: number; distance: number } | null = null
+  let velocity = SPIN
+  const locate = (e: PointerEvent) => pointer.set(camera.left + e.offsetX / radius, camera.top - e.offsetY / radius)
+  function down(e: PointerEvent) {
+    if (!e.isPrimary || e.button !== 0 || drag) return
+    canvas.setPointerCapture(e.pointerId)
+    locate(e)
+    velocity = 0
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, distance: 0 }
   }
-  const tilt = new THREE.Vector2()
-  function move(event: PointerEvent) {
-    if (event.pointerType === 'touch') return
-    locate(event, pointer)
-    tilt.copy(pointer).multiplyScalar(.085)
+  function move(e: PointerEvent) {
+    if (!e.isPrimary) return
+    locate(e)
+    if (!drag || drag.id !== e.pointerId) return
+    const dx = e.clientX - drag.x
+    const dy = e.clientY - drag.y
+    const yaw = dx / (radius * .65)
+    earth.rotation.y += yaw
+    earth.rotation.x = THREE.MathUtils.clamp(earth.rotation.x + dy / radius, -1.8, .55)
+    velocity = THREE.MathUtils.clamp(yaw * 1000 / Math.max(8, e.timeStamp - drag.time), -2, 2)
+    drag.distance += Math.abs(dx) + Math.abs(dy)
+    drag.x = e.clientX
+    drag.y = e.clientY
+    drag.time = e.timeStamp
   }
   function leave() {
-    pointer.set(-3000, -3000)
-    tilt.set(0, 0)
+    if (!drag) pointer.set(-10, -10)
   }
-  function tap(event: MouseEvent) {
-    if (event.target instanceof Element && event.target.closest('a,button')) return
-    locate(event, origin)
-    uniforms.tappedAt.value = uniforms.time.value
+  function up(e: PointerEvent) {
+    if (!drag || drag.id !== e.pointerId) return
+    if (e.type === 'pointerup' && drag.distance < 5) {
+      origin.copy(locate(e))
+      uniforms.tappedAt.value = uniforms.time.value
+    }
+    if (e.type !== 'pointerup' || e.timeStamp - drag.time > 90) velocity = 0
+    drag = null
+    if (e.pointerType !== 'mouse') leave()
   }
 
+  let slowFrames = 0
+  let input: AbortController | undefined
   let frame = 0
   let previous = 0
-  const interval = window.matchMedia('(pointer: coarse)').matches ? 1000 / 30 : 1000 / 60
   function render(now: number) {
     frame = requestAnimationFrame(render)
-    if (now - previous < interval - 1) return
-    const dt = Math.min(.05, (now - previous) / 1000)
+    const interval = drag ? 1000 / 60 : 1000 / 30
+    if (now - previous < interval - 1 || radius === 1) return
+    const dt = Math.min(.06, (now - previous) / 1000)
+    // 只有持续掉帧才降采样，避免短时卡顿造成画布反复重建。
+    slowFrames = dt > .047 ? slowFrames + 1 : 0
+    if (slowFrames === 15 && resolution > .8) {
+      slowFrames = 0
+      resolution = Math.max(.8, canvas.width / Math.max(1, canvas.clientWidth) * .75)
+      fitCanvas()
+    }
     previous = now
     uniforms.time.value += dt
-    // 移动相机并补偿地表的投影偏移，只有空中的光束和粒子产生视差。
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, tilt.x, 5, dt)
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, tilt.y, 5, dt)
-    camera.setViewOffset(WIDTH, HEIGHT, -camera.position.x, camera.position.y, WIDTH, HEIGHT)
+    if (!drag) {
+      velocity = THREE.MathUtils.damp(velocity, SPIN, 5, dt)
+      earth.rotation.y += velocity * dt
+    }
     renderer.render(scene, camera)
+    if (!canvas.hasAttribute('data-live')) canvas.dataset.live = ''
   }
 
   function stop() {
     cancelAnimationFrame(frame)
     frame = 0
-    hero.removeEventListener('pointermove', move)
-    hero.removeEventListener('pointerleave', leave)
-    hero.removeEventListener('click', tap)
+    if (drag && canvas.hasPointerCapture(drag.id)) canvas.releasePointerCapture(drag.id)
+    drag = null
+    velocity = SPIN
+    slowFrames = 0
     leave()
+    input?.abort()
   }
 
   return {
     start() {
       if (frame) return
+      input = new AbortController()
+      const options = { signal: input.signal, passive: true }
+      canvas.addEventListener('pointerdown', down, options)
+      canvas.addEventListener('pointermove', move, options)
+      canvas.addEventListener('pointerup', up, options)
+      canvas.addEventListener('pointercancel', up, options)
+      canvas.addEventListener('lostpointercapture', up, options)
+      canvas.addEventListener('pointerleave', leave, options)
       previous = performance.now()
-      hero.addEventListener('pointermove', move)
-      hero.addEventListener('pointerleave', leave)
-      hero.addEventListener('click', tap)
       frame = requestAnimationFrame(render)
     },
     stop,
     dispose() {
       stop()
+      delete canvas.dataset.live
       resize.disconnect()
-      geometry.dispose()
-      material.dispose()
+      land.dispose()
+      earth.geometry.dispose()
+      earth.material.dispose()
+      lights.geometry.dispose()
+      lights.material.dispose()
       renderer.dispose()
     },
   }
