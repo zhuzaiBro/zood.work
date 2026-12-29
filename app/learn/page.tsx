@@ -1,6 +1,7 @@
 import CoursePlayer from '@/components/CoursePlayer'
 import { getPublishedCoursesWithStats } from '@/lib/courses/getPublishedCoursesWithStats'
 import { pageMetadata } from '@/lib/site-positioning'
+import { VIDEO_API_BASE_URL } from '@/lib/videoApi'
 
 type PageProps = { searchParams: Promise<{ courseId?: string | string[] }> }
 
@@ -23,5 +24,12 @@ export async function generateMetadata(props: PageProps) {
 }
 
 export default async function LearnPage(props: PageProps) {
-  return <CoursePlayer courseId={await readCourseId(props)} />
+  const courseId = await readCourseId(props)
+  return (
+    <>
+      <link rel="preconnect" href={VIDEO_API_BASE_URL} crossOrigin="anonymous" />
+      <link rel="preconnect" href="https://workspace.zood.work" />
+      <CoursePlayer key={courseId} courseId={courseId} />
+    </>
+  )
 }

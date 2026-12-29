@@ -7,9 +7,13 @@ export type SessionUser = {
   user_metadata?: Record<string, unknown>
 }
 
-export async function browserAccessToken() {
+export async function browserSession() {
   const { data } = await createClient().auth.getSession()
-  return data.session?.access_token ?? null
+  return data.session
+}
+
+export async function browserAccessToken() {
+  return (await browserSession())?.access_token ?? null
 }
 
 export async function browserUser(): Promise<SessionUser | null> {

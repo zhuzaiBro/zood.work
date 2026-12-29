@@ -48,10 +48,9 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname === '/admin'
     || request.nextUrl.pathname.startsWith('/admin/')
 
-  // The public question page sends gated answers to its session-aware reader.
-  // Public interview pages and the admin shell can render before session refresh.
-  // Sensitive admin APIs still call requireAdminRequest independently.
-  if (isPublicInterviewRoute || isClientRenderedAdminRoute) {
+  // These shells contain no private data. The course, progress, playback
+  // and admin APIs check the caller independently of the page request.
+  if (isPublicInterviewRoute || isClientRenderedAdminRoute || request.nextUrl.pathname === '/learn') {
     return supabaseResponse
   }
 

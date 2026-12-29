@@ -15,27 +15,30 @@ import {
   RightOutlined,
 } from "@ant-design/icons";
 import styles from "@/app/learn/player.module.css";
-import Hls from "hls.js";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { browserAccessToken } from "@/lib/auth/session";
+import dynamic from "next/dynamic";
+import { browserSession } from "@/lib/auth/session";
+import { readBookmark, resumePosition, type CourseProgress } from "@/lib/learn/courseProgress";
 import { platformRequest } from "@/lib/platform/client";
 import {
   initialLessonId,
   planCourseLoad,
   type CourseLoadState,
 } from "@/lib/learn/courseLoadPlan";
-import type { Database } from "@/types/database.types";
 import { useAuth } from "@/hooks/useAuth";
 import { videoApiUrl } from "@/lib/videoApi";
-import CodeBlock from "@/components/CodeBlock";
-import LessonDocumentViewer from "@/components/LessonDocumentViewer";
 import CoursePlayerLoading from "@/app/learn/loading";
 import { extractLessonCodeExamples } from "@/lib/lessonCodeExamples";
 import {
   hasLessonDocument,
   isDocumentOnlyLesson,
 } from "@/lib/lessonContent";
+
+const CodeBlock = dynamic(() => import("@/components/CodeBlock"));
+const videoLoadingLabel = "正在加载视频…";
+const LessonMarkdown = dynamic(() => import("@/components/LessonMarkdown"));
+const LessonDocumentViewer = dynamic(() => import("@/components/LessonDocumentViewer"), {
+  loading: () => <div role="status" className="p-5 text-sm text-slate-500">正在加载讲义…</div>,
+});
 
 interface Lesson {
   id: string;
@@ -80,14 +83,6 @@ interface CoursePlayerProps {
   courseTitle?: string;
 }
 
-interface LessonProgress {
-  lesson_id: string;
-  video_id: string | null;
-  current_seconds: number;
-  duration_seconds: number | null;
-  last_watched_at: string;
-}
-
 interface LocalLessonProgress {
   courseId?: string;
   lessonId: string;
@@ -97,12 +92,24 @@ interface LocalLessonProgress {
   updatedAt: string;
 }
 
-type CourseRow = Database["public"]["Tables"]["courses"]["Row"];
-type ChapterRow = Database["public"]["Tables"]["chapters"]["Row"];
-type LessonRow = Database["public"]["Tables"]["lessons"]["Row"];
+const progressStorageKey = (courseId: string, owner: string) =>
+  `zood.lesson-progress.${courseId}.${owner || "guest"}`;
 
-const progressStorageKey = (courseId?: string) =>
-  `zood.lesson-progress.${courseId || "default"}`;
+async function fetchProgress(courseId: string, token: string, lessonId?: string) {
+  const params = new URLSearchParams({ courseId });
+  if (lessonId) params.set("lessonId", lessonId);
+  try {
+    return await platformRequest<CourseProgress>(`/api/platform/me/progress?${params}`, { token });
+  } catch {
+    // Keep the same-origin fallback for networks that block the API host.
+    try {
+      const response = await fetch(`/api/learning/progress?${params}`, { cache: "no-store" });
+      return response.ok ? await response.json() as CourseProgress : null;
+    } catch {
+      return null;
+    }
+  }
+}
 
 const formatLessonDuration = (seconds: number | null): string | undefined => {
   if (!seconds || seconds <= 0) return undefined;
@@ -122,63 +129,6 @@ const formatLessonDuration = (seconds: number | null): string | undefined => {
 
 const lessonDuration = (lesson: Lesson) =>
   lesson.duration || formatLessonDuration(lesson.durationSeconds ?? null);
-
-const mapCourseRow = (course: CourseRow): CourseDetail => ({
-  id: course.id,
-  title: course.title,
-  description: course.description,
-  coverImageUrl: course.cover_image_url,
-  price: Number(course.price) || 0,
-  isFree: course.is_free,
-  hasAccess: course.is_free,
-  accessSource: course.is_free ? "free" : "none",
-  status: course.status,
-  createdAt: course.created_at,
-});
-
-const mapChaptersAndLessons = (
-  chapterRows: ChapterRow[],
-  lessonRows: LessonRow[],
-  courseRow: CourseRow,
-  viewerLoggedIn: boolean,
-): Chapter[] =>
-  chapterRows.map((chapter) => ({
-    id: chapter.id,
-    title: chapter.title,
-    lessons: lessonRows
-      .filter((lesson) => lesson.chapter_id === chapter.id)
-      .map((lesson) => {
-        const isLessonFree = Boolean(lesson.is_free);
-        const hasVideo = Boolean(lesson.video_id?.trim());
-        const canWatchVideo =
-          hasVideo && viewerLoggedIn && (courseRow.is_free || isLessonFree);
-        const accessReason = !hasVideo
-          ? null
-          : !viewerLoggedIn
-            ? "login"
-            : canWatchVideo
-              ? null
-              : "purchase";
-
-        return {
-          id: lesson.id,
-          title: lesson.title,
-          description: lesson.description,
-          coursewareName: lesson.courseware_name,
-          coursewareUrl: lesson.courseware_url,
-          contentHtml: lesson.content_html,
-          contentMarkdown: lesson.content_markdown,
-          duration: formatLessonDuration(lesson.duration),
-          durationSeconds: lesson.duration ?? undefined,
-          isFree: isLessonFree,
-          hasVideo,
-          isLocked: hasVideo && !canWatchVideo,
-          accessReason,
-          videoUrl: canWatchVideo ? lesson.video_url : null,
-          videoId: canWatchVideo ? lesson.video_id : null,
-        };
-      }),
-  }));
 
 const fetchCourseFromPlatform = async (
   targetCourseId: string,
@@ -206,7 +156,7 @@ export default function CoursePlayer({
   courseId,
   courseTitle,
 }: CoursePlayerProps) {
-  const { isAuthenticated, isLoading: isAuthLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const [activeTab, setActiveTab] = useState("catalog");
   const [selectedChapter, setSelectedChapter] = useState<string>("all");
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
@@ -235,19 +185,20 @@ export default function CoursePlayer({
   const [isMiniPlayer, setIsMiniPlayer] = useState(false);
   const [miniPlayerDismissed, setMiniPlayerDismissed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [duration, setDuration] = useState(0);
   const [playerStatus, setPlayerStatus] = useState("");
   const [isVideoReady, setIsVideoReady] = useState(false);
-  const hlsRef = useRef<Hls | null>(null);
+  const [retry, setRetry] = useState(0);
   const appliedCourseLoadRef = useRef<CourseLoadState | null>(null);
   const courseRequestRef = useRef<{
     key: string;
+    owner: string;
+    progress: Promise<CourseProgress | null>;
     promise: Promise<{ course: CourseDetail; chapters?: Chapter[] } | null>;
   } | null>(null);
+  const [owner, setOwner] = useState("");
+  const localPositions = useRef(new Map<string, LocalLessonProgress>());
   const pendingResumeTimeRef = useRef(0);
   const lessonSelectionRef = useRef(0);
-  const resumeAppliedLessonRef = useRef<string | null>(null);
-  const lastProgressSaveAtRef = useRef(0);
 
   const tabs = [
     { id: "catalog", label: "课程目录" },
@@ -328,20 +279,6 @@ export default function CoursePlayer({
     isCurrentDocumentOnly,
   ]);
 
-  const clearVideoPlayer = () => {
-    const video = videoRef.current;
-    setIsVideoReady(false);
-    if (hlsRef.current) {
-      hlsRef.current.destroy();
-      hlsRef.current = null;
-    }
-    if (video) {
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-    }
-  };
-
   const toggleChapter = (chapterId: string) => {
     const newExpanded = new Set(expandedChapters);
     if (newExpanded.has(chapterId)) {
@@ -379,198 +316,128 @@ export default function CoursePlayer({
     }
   };
 
-  const getLocalProgress = (
-    lessonId?: string,
-    targetCourseId = courseId
-  ): LocalLessonProgress | null => {
-    if (typeof window === "undefined") return null;
-
+  const getLocalProgress = (id: string, account: string, lessonId?: string) => {
+    if (lessonId && localPositions.current.has(lessonId)) return localPositions.current.get(lessonId);
     try {
-      const raw = window.localStorage.getItem(progressStorageKey(targetCourseId));
+      const raw = localStorage.getItem(progressStorageKey(id, account));
       if (!raw) return null;
-
-      const parsed = JSON.parse(raw) as LocalLessonProgress;
-      if (lessonId && parsed.lessonId !== lessonId) return null;
-      return parsed;
+      const saved = JSON.parse(raw) as LocalLessonProgress;
+      return !lessonId || lessonId === saved.lessonId ? saved : null;
     } catch {
       return null;
     }
   };
 
-  const saveLocalProgress = (
-    lesson: Lesson,
-    currentSeconds: number,
-    durationSeconds?: number
-  ) => {
-    if (typeof window === "undefined") return;
-
+  const saveLocalProgress = (lesson: Lesson, seconds: number, durationSeconds?: number) => {
+    if (!course) return;
     const payload: LocalLessonProgress = {
-      courseId,
+      courseId: course.id,
       lessonId: lesson.id,
       videoId: lesson.videoId ?? undefined,
-      currentSeconds: Math.max(0, Math.floor(currentSeconds)),
+      currentSeconds: Math.max(0, Math.floor(seconds)),
       durationSeconds: durationSeconds ? Math.floor(durationSeconds) : undefined,
       updatedAt: new Date().toISOString(),
     };
-
-    window.localStorage.setItem(progressStorageKey(courseId), JSON.stringify(payload));
+    if (courseRequestRef.current?.owner !== owner) return;
+    localPositions.current.set(lesson.id, payload);
+    try {
+      localStorage.setItem(progressStorageKey(course.id, owner), JSON.stringify(payload));
+    } catch {
+      // Private browsing may disable storage. Keep the in-memory bookmark.
+    }
   };
 
-  const saveDocumentLessonProgress = async (lesson: Lesson) => {
-    saveLocalProgress(lesson, 0);
-
-    if (!isAuthenticated) return;
-
+  const persistProgress = async (body: Record<string, unknown>) => {
+    if (!owner || !course) return;
     try {
-      await fetch("/api/learning/progress", {
+      const session = await browserSession();
+      if (session?.user.id !== owner) return;
+      await platformRequest("/api/platform/me/progress", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          courseId,
-          lessonId: lesson.id,
-          currentSeconds: 0,
-          watchSeconds: 0,
-        }),
+        body: { courseId: course.id, ...body },
+        token: session.access_token,
       });
-    } catch (error) {
-      console.warn("保存文档课时进度失败:", error);
+    } catch {
+      console.warn("进度暂未同步，已保留在本机");
     }
   };
 
-  const loadNewerProgress = async (
-    targetCourseId?: string,
-    lessonId?: string
-  ): Promise<LessonProgress | null> => {
-    const params = new URLSearchParams();
-    if (targetCourseId) params.set("courseId", targetCourseId);
-    if (lessonId) params.set("lessonId", lessonId);
-
-    try {
-      const response = await fetch(`/api/learning/progress?${params.toString()}`, {
-        cache: "no-store",
-      });
-      if (!response.ok) return null;
-
-      const { progress }: { progress: LessonProgress | null } = await response.json();
-      if (!progress?.lesson_id || (lessonId && progress.lesson_id !== lessonId)) return null;
-
-      const local = getLocalProgress(lessonId, targetCourseId);
-      const localTime = local?.updatedAt ? Date.parse(local.updatedAt) : 0;
-      const remoteTime = progress.last_watched_at ? Date.parse(progress.last_watched_at) : 0;
-      return remoteTime >= localTime ? progress : null;
-    } catch (error) {
-      console.warn("读取课时进度失败，使用本地缓存:", error);
-      return null;
-    }
+  const applyResumeTime = (video: HTMLVideoElement) => {
+    if (video.readyState < 1 || !Number.isFinite(video.duration)) return;
+    const seconds = resumePosition(pendingResumeTimeRef.current, video.duration);
+    pendingResumeTimeRef.current = 0;
+    if (seconds && Math.abs(video.currentTime - seconds) > 0.5) video.currentTime = seconds;
   };
 
-  const restoreInitialLesson = async (
-    targetCourseId: string | undefined,
-    chapterList: Chapter[]
+  const presentLesson = (lesson: Lesson, chapterList: Chapter[], seconds: number) => {
+    pendingResumeTimeRef.current = resumePosition(seconds, lesson.durationSeconds);
+    setCurrentLesson(lesson);
+    expandChapterForLesson(chapterList, lesson.id);
+    setIsPlaying(false);
+    setIsVideoReady(false);
+    setPlayerStatus("");
+  };
+
+  // The directory and video respond immediately. A late bookmark can never
+  // replace a manual choice or seek after playback has begun.
+  const openLesson = (
+    lesson: Lesson,
+    chapterList: Chapter[],
+    id: string,
+    initial = false,
   ) => {
-    const selection = lessonSelectionRef.current;
-    const progress = await loadNewerProgress(targetCourseId);
-    if (!progress || selection !== lessonSelectionRef.current || videoRef.current?.paused === false) return;
+    const selection = ++lessonSelectionRef.current;
+    const request = courseRequestRef.current;
+    const account = request?.owner ?? "";
+    const local = getLocalProgress(id, account, initial ? undefined : lesson.id);
+    const matchesLocal = local?.lessonId === lesson.id && local.videoId === (lesson.videoId ?? undefined);
+    presentLesson(lesson, chapterList, matchesLocal ? local.currentSeconds : 0);
+    if (!request || !account || (!initial && (!lesson.videoId || lesson.isLocked))) return;
 
-    const targetLesson = flattenLessons(chapterList).find((lesson) => lesson.id === progress.lesson_id);
-    if (!targetLesson) return;
-
-    pendingResumeTimeRef.current = progress.current_seconds;
-    resumeAppliedLessonRef.current = null;
-    expandChapterForLesson(chapterList, targetLesson.id);
-    setCurrentLesson(targetLesson);
+    void readBookmark(request.progress, initial ? undefined : lesson.id, async (lessonId) => {
+      if (selection !== lessonSelectionRef.current) return null;
+      const session = await browserSession();
+      return session?.user.id === account ? fetchProgress(id, session.access_token, lessonId) : null;
+    }).then((bookmark) => {
+      if (!bookmark || request !== courseRequestRef.current || selection !== lessonSelectionRef.current) return;
+      if (local && Date.parse(local.updatedAt) >= Date.parse(bookmark.last_watched_at)) return;
+      const target = flattenLessons(chapterList).find((item) => item.id === bookmark.lesson_id);
+      if (!target || target.isLocked || (bookmark.video_id && target.videoId !== bookmark.video_id)) return;
+      if (target.id !== lesson.id) {
+        presentLesson(target, chapterList, bookmark.current_seconds);
+        return;
+      }
+      pendingResumeTimeRef.current = resumePosition(bookmark.current_seconds, target.durationSeconds);
+      const video = videoRef.current;
+      if (video?.dataset.lesson === lesson.id && video.paused) applyResumeTime(video);
+    }).catch(() => { /* Local progress remains usable when offline. */ });
   };
 
   const selectLessonById = (lessonId: string) => {
     const lesson = flattenLessons(chapters).find((item) => item.id === lessonId);
-    if (lesson) {
-      void handleLessonClick(lesson);
-    }
+    if (lesson) handleLessonClick(lesson);
   };
 
-  const handleLessonClick = async (lesson: Lesson) => {
-    // 手动切课后，忽略之前还在等待的进度请求。
-    const selection = ++lessonSelectionRef.current;
+  const handleLessonClick = (lesson: Lesson) => {
     const stage = stageRef.current;
-    if (stage && stage.getBoundingClientRect().top < 80) {
-      stage.scrollIntoView({ block: "start" });
-    }
-    if (lesson.id === currentLesson?.id && !lesson.isLocked) return;
-
-    const needsVideoLogin =
-      Boolean(lesson.hasVideo) &&
-      (!isAuthenticated || lesson.accessReason === "login");
-    const needsVideoPurchase =
-      Boolean(lesson.hasVideo) &&
-      lesson.accessReason === "purchase" &&
-      lesson.isLocked;
-
-    if (needsVideoPurchase && shouldShowPurchaseButton) {
-      setCurrentLesson(lesson);
-      handleOpenPurchaseModal();
+    if (stage && stage.getBoundingClientRect().top < 80) stage.scrollIntoView({ block: "start" });
+    if (!course) return;
+    if (lesson.id === currentLesson?.id && !lesson.isLocked) {
+      lessonSelectionRef.current++;
       return;
     }
 
-    if (needsVideoLogin) {
-      pendingResumeTimeRef.current = 0;
-      resumeAppliedLessonRef.current = null;
-      setCurrentLesson(lesson);
-      setIsPlaying(false);
-      setIsVideoReady(false);
-      setDuration(0);
-      setPlayerStatus("登录后即可观看当前课程视频");
-      expandChapterForLesson(chapters, lesson.id);
+    openLesson(lesson, chapters, course.id);
+    if (lesson.isLocked || lesson.accessReason) {
+      if (lesson.accessReason === "purchase" && shouldShowPurchaseButton) handleOpenPurchaseModal();
+      return;
+    }
+
+    // A PDF attached to a video is not a document-only lesson. Opening the
+    // video must not overwrite a saved playback position with zero.
+    if (isDocumentOnlyLesson(lesson)) {
       saveLocalProgress(lesson, 0);
-      if (isDocumentOnlyLesson(lesson) || hasLessonDocument(lesson)) {
-        void saveDocumentLessonProgress(lesson);
-      }
-      return;
-    }
-
-    if (needsVideoPurchase) {
-      pendingResumeTimeRef.current = 0;
-      resumeAppliedLessonRef.current = null;
-      setCurrentLesson(lesson);
-      setIsPlaying(false);
-      setIsVideoReady(false);
-      setDuration(0);
-      setPlayerStatus("当前课时需要先开通课程权限");
-      expandChapterForLesson(chapters, lesson.id);
-      saveLocalProgress(lesson, 0);
-      if (isDocumentOnlyLesson(lesson) || hasLessonDocument(lesson)) {
-        void saveDocumentLessonProgress(lesson);
-      }
-      return;
-    }
-
-    if (!lesson.isLocked) {
-      const progress = isAuthenticated && lesson.hasVideo
-        ? await loadNewerProgress(courseId, lesson.id)
-        : null;
-      if (selection !== lessonSelectionRef.current) return;
-
-      pendingResumeTimeRef.current = progress?.current_seconds ?? getLocalProgress(lesson.id)?.currentSeconds ?? 0;
-      resumeAppliedLessonRef.current = null;
-      setCurrentLesson(lesson);
-      expandChapterForLesson(chapters, lesson.id);
-      if (isDocumentOnlyLesson(lesson) || hasLessonDocument(lesson)) {
-        void saveDocumentLessonProgress(lesson);
-      }
-      // 重置播放状态
-      setIsPlaying(false);
-      setIsVideoReady(false);
-      setDuration(0);
-    } else if (shouldShowPurchaseButton) {
-      setCurrentLesson(lesson);
-      handleOpenPurchaseModal();
-    } else {
-      pendingResumeTimeRef.current = 0;
-      resumeAppliedLessonRef.current = null;
-      setCurrentLesson(lesson);
-      setIsPlaying(false);
-      setIsVideoReady(false);
-      setDuration(0);
-      setPlayerStatus("当前课时需要先开通课程权限");
+      void persistProgress({ lessonId: lesson.id, currentSeconds: 0, watchSeconds: 0 });
     }
   };
 
@@ -646,19 +513,6 @@ export default function CoursePlayer({
   };
 
   // 格式化时间
-  const formatTime = (seconds: number): string => {
-    if (isNaN(seconds)) return "0:00";
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = Math.floor(seconds % 60);
-    if (h > 0) {
-      return `${h}:${m.toString().padStart(2, "0")}:${s
-        .toString()
-        .padStart(2, "0")}`;
-    }
-    return `${m}:${s.toString().padStart(2, "0")}`;
-  };
-
   // 本地 session 足够直连一次课程接口。profile 未返回时也可以开始，
   // 成功后不再请求同源 /api/courses。文档目录先按本地进度画出，远端进度随后补齐。
   useEffect(() => {
@@ -723,7 +577,9 @@ export default function CoursePlayer({
     };
 
     const fetchCourseData = async () => {
-      const token = await browserAccessToken();
+      const session = await browserSession();
+      const token = session?.access_token ?? null;
+      const account = session?.user.id ?? "";
       if (!active) return;
 
       const requestedId = courseId ?? "";
@@ -731,18 +587,21 @@ export default function CoursePlayer({
         courseId: requestedId,
         hasSessionToken: Boolean(token),
         authLoading: isAuthLoading,
-        loaded: appliedCourseLoadRef.current,
+        loaded: courseRequestRef.current?.owner === account ? appliedCourseLoadRef.current : null,
       });
       if (action.type !== "fetch") return;
 
-      const key = `${requestedId}:${action.mode}`;
+      const key = `${requestedId}:${action.mode}:${account}`;
       if (courseRequestRef.current?.key !== key) {
         const requestToken = action.mode === "auth" ? token : null;
         const promise = loadCoursePayload(requestedId, requestToken).catch((error) => {
           if (courseRequestRef.current?.key === key) courseRequestRef.current = null;
           throw error;
         });
-        courseRequestRef.current = { key, promise };
+        const progress = !requestToken ? Promise.resolve(null)
+          : requestedId ? fetchProgress(requestedId, requestToken)
+          : promise.then((data) => data ? fetchProgress(data.course.id, requestToken) : null, () => null);
+        courseRequestRef.current = { key, owner: account, promise, progress };
       }
       const request = courseRequestRef.current;
       if (!request) return;
@@ -773,6 +632,8 @@ export default function CoursePlayer({
         }
 
         const loadedCourseId = data.course.id;
+        localPositions.current.clear();
+        setOwner(account);
         appliedCourseLoadRef.current = {
           courseId: requestedId,
           mode: action.mode,
@@ -783,26 +644,13 @@ export default function CoursePlayer({
         setChapters(nextChapters);
         setError(null);
 
-        if (nextChapters.length > 0) {
-          const localProgress = getLocalProgress(undefined, loadedCourseId);
-          const lessons = flattenLessons(nextChapters);
-          const lessonId = initialLessonId(
-            lessons.map((lesson) => lesson.id),
-            localProgress?.lessonId,
-          );
-          const initial = lessons.find((lesson) => lesson.id === lessonId) ?? null;
-          if (initial) {
-            pendingResumeTimeRef.current = localProgress?.currentSeconds ?? 0;
-            resumeAppliedLessonRef.current = null;
-            expandChapterForLesson(nextChapters, initial.id);
-            setCurrentLesson(initial);
-          }
-        }
-
+        const local = getLocalProgress(loadedCourseId, account);
+        const lessons = flattenLessons(nextChapters);
+        const lessonId = initialLessonId(lessons.map((lesson) => lesson.id), local?.lessonId);
+        const initial = lessons.find((lesson) => lesson.id === lessonId);
+        if (initial) openLesson(initial, nextChapters, loadedCourseId, true);
+        else setCurrentLesson(null);
         setIsLoading(false);
-        if (action.mode === "auth" && nextChapters.length > 0) {
-          void restoreInitialLesson(loadedCourseId, nextChapters);
-        }
       } catch (err: any) {
         if (!active) return;
         console.error("获取课程数据失败:", err);
@@ -822,314 +670,159 @@ export default function CoursePlayer({
       if (timeoutId !== null) window.clearTimeout(timeoutId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, isAuthenticated, isAuthLoading]);
+  }, [courseId, user?.id, isAuthenticated, isAuthLoading]);
 
-  const saveLessonProgress = async (
-    lesson: Lesson,
-    currentSeconds: number,
-    durationSeconds?: number,
-    force = false,
-    watchSeconds = 0,
-    segmentName?: string
-  ) => {
-    if (!lesson.videoId || currentSeconds < 1) return;
+  // The course API only exposes video IDs the caller may play. Start the
+  // separate playback check as soon as that response arrives, before profile.
+  const canLoadVideo = Boolean(owner && (isAuthenticated || isAuthLoading) &&
+    currentLesson?.hasVideo && !currentLesson.isLocked && !currentLesson.accessReason);
 
-    const now = Date.now();
-    if (!force && watchSeconds <= 0 && now - lastProgressSaveAtRef.current < 10000) return;
-    lastProgressSaveAtRef.current = now;
-
-    saveLocalProgress(lesson, currentSeconds, durationSeconds);
-
-    try {
-      await fetch("/api/learning/progress", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          courseId,
-          lessonId: lesson.id,
-          videoId: lesson.videoId,
-          currentSeconds,
-          durationSeconds,
-          watchSeconds,
-          segmentName,
-        }),
-      });
-    } catch (error) {
-      console.warn("保存学习进度失败:", error);
-    }
-  };
-
-  // 通过外部 Video Manager API 获取签名 m3u8，并用 hls.js 播放
   useEffect(() => {
     const video = videoRef.current;
-    const videoId = currentLesson?.videoId;
-    const lessonId = currentLesson?.id;
+    const lesson = currentLesson;
+    const videoId = lesson?.videoId;
+    if (!video || !canLoadVideo || !lesson || !videoId) return;
 
-    if (!video || !lessonId || !currentLesson || isAuthLoading || !currentLesson.hasVideo) {
-      setPlayerStatus("");
-      return;
-    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    let hls: import("hls.js").default | undefined;
+    let started = false;
+    let lastTick = 0;
+    let watched = 0;
+    let lastSaved = 0;
+    let lastPosition = -1;
 
-    if (!isAuthenticated || currentLesson.accessReason === "login") {
-      clearVideoPlayer();
-      setPlayerStatus("登录后即可观看当前课程视频");
-      return;
-    }
-
-    if (currentLesson.isLocked) {
-      clearVideoPlayer();
-      setPlayerStatus("当前课时需要先开通课程权限");
-      return;
-    }
-
-    if (!videoId) {
-      clearVideoPlayer();
-      setPlayerStatus("");
-      return;
-    }
-
-    let cancelled = false;
-    const reportedSegments = new Set<string>();
-    let watchedSecondsSinceLastLog = 0;
-    let lastWatchTick = 0;
-    let watchLogIntervalId: number | null = null;
-
-    const destroyHls = () => {
-      if (hlsRef.current) {
-        hlsRef.current.destroy();
-        hlsRef.current = null;
-      }
-      video.removeAttribute("src");
-      video.load();
+    const save = (force = false) => {
+      const position = Math.floor(video.currentTime);
+      const now = Date.now();
+      if (!started || position < 1 || !Number.isFinite(position)) return;
+      if (!force && now - lastSaved < 10000) return;
+      const watchSeconds = Math.floor(watched);
+      if (lastPosition === position && !watchSeconds) return;
+      watched -= watchSeconds;
+      lastPosition = position;
+      lastSaved = now;
+      const durationSeconds = Number.isFinite(video.duration) ? video.duration : lesson.durationSeconds;
+      saveLocalProgress(lesson, position, durationSeconds);
+      // The media endpoint already meters each fragment, including native HLS.
+      void persistProgress({
+        lessonId: lesson.id, videoId, currentSeconds: position, durationSeconds,
+        watchSeconds, segmentName: `lesson:${lesson.id}`,
+      });
     };
 
-    const applyResumeTime = () => {
-      if (resumeAppliedLessonRef.current === lessonId) return;
-
-      const resumeSeconds = pendingResumeTimeRef.current;
-      const safeDuration = Number.isFinite(video.duration) ? video.duration : 0;
-
-      if (resumeSeconds > 5 && (!safeDuration || resumeSeconds < safeDuration - 5)) {
-        video.currentTime = resumeSeconds;
-        setPlayerStatus(`已恢复到 ${formatTime(resumeSeconds)}`);
-        window.setTimeout(() => {
-          if (!cancelled) setPlayerStatus("");
-        }, 1800);
+    video.addEventListener("play", () => {
+      lessonSelectionRef.current++;
+      started = true;
+      if (hls) {
+        hls.config.maxBufferLength = 16;
+        hls.config.maxMaxBufferLength = 30;
       }
-
-      resumeAppliedLessonRef.current = lessonId;
-    };
-
-    const flushWatchLog = async (token: string, force = false) => {
-      if (!force && watchedSecondsSinceLastLog < 15) return;
-      if (watchedSecondsSinceLastLog <= 0) return;
-
-      const watchSeconds = Math.floor(watchedSecondsSinceLastLog);
-      watchedSecondsSinceLastLog = 0;
-      const segmentName = `lesson:${lessonId}`;
-
-      saveLessonProgress(
-        currentLesson,
-        video.currentTime,
-        video.duration || duration,
-        true,
-        watchSeconds,
-        segmentName
-      );
-
-      try {
-        await fetch(videoApiUrl(`/api/videos/${videoId}/segments`), {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ segmentName, watchSeconds }),
-        });
-      } catch (error) {
-        console.warn("上报视频观看时长失败:", error);
-      }
-    };
-
-    const updateTime = () => {
-      const nextTime = video.currentTime;
-
-      if (!video.paused && !video.ended) {
-        const now = Date.now();
-        if (lastWatchTick > 0) {
-          const deltaSeconds = Math.min(5, Math.max(0, (now - lastWatchTick) / 1000));
-          watchedSecondsSinceLastLog += deltaSeconds;
-        }
-        lastWatchTick = now;
-      }
-
-      saveLessonProgress(currentLesson, nextTime, video.duration || duration);
-    };
-    const updateDuration = () => {
-      if (video.duration && !isNaN(video.duration)) {
-        setDuration(video.duration);
-      }
-      applyResumeTime();
-    };
-    const handlePlay = () => {
-      lastWatchTick = Date.now();
+      lastTick = Date.now();
       setIsPlaying(true);
-    };
-    const handlePause = () => {
-      lastWatchTick = 0;
+    }, { signal });
+    video.addEventListener("timeupdate", () => {
+      if (video.paused || video.ended) return;
+      const now = Date.now();
+      if (lastTick) watched += Math.min(5, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      save();
+    }, { signal });
+    const onPause = () => {
+      lastTick = 0;
       setIsPlaying(false);
-      saveLessonProgress(currentLesson, video.currentTime, video.duration || duration, true);
+      save(true);
     };
-    const handleEnded = () => {
-      lastWatchTick = 0;
-      setIsPlaying(false);
-      saveLessonProgress(currentLesson, video.currentTime, video.duration || duration, true);
+    video.addEventListener("pause", onPause, { signal });
+    video.addEventListener("ended", onPause, { signal });
+    video.addEventListener("seeking", () => {
+      lessonSelectionRef.current++;
+    }, { signal });
+    video.addEventListener("loadedmetadata", () => applyResumeTime(video), { signal });
+    video.addEventListener("loadeddata", () => setPlayerStatus(""), { signal });
+    window.addEventListener("pagehide", () => save(true), { signal });
+
+    const getPlayUrl = async () => {
+      const session = await browserSession();
+      if (signal.aborted) return;
+      if (!session || session.user.id !== owner) throw new Error("请先登录后观看视频");
+      const response = await fetch(videoApiUrl(`/api/videos/${videoId}/play`), {
+        headers: { Authorization: `Bearer ${session.access_token}`, Accept: "application/json" },
+        cache: "no-store",
+        signal,
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.playUrl) throw new Error(body.message || "获取播放地址失败");
+      return body.playUrl as string;
     };
 
-    const reportSegment = async (token: string, segmentName: string) => {
-      if (!segmentName || reportedSegments.has(segmentName)) return;
-      reportedSegments.add(segmentName);
-
-      try {
-        await fetch(videoApiUrl(`/api/videos/${videoId}/segments`), {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ segmentName }),
-        });
-      } catch (error) {
-        console.warn("上报视频切片失败:", error);
-      }
-    };
-
-    const setupPlayer = async () => {
-      destroyHls();
+    const load = async () => {
       setIsVideoReady(false);
-      setPlayerStatus("正在获取播放授权...");
-      const token = await browserAccessToken();
-      if (!token) {
-        clearVideoPlayer();
-        setPlayerStatus("请先登录后观看视频");
+      setPlayerStatus(videoLoadingLabel);
+      // Chromium's native HLS may fetch init + segment 0 twice, even when
+      // resuming much later. Prefer MSE there and native HLS on Apple devices.
+      const native = video.canPlayType("application/vnd.apple.mpegurl");
+      const useNative = native && (!window.MediaSource || navigator.vendor?.startsWith("Apple"));
+      const [playUrl, module] = await Promise.all([
+        getPlayUrl(),
+        useNative ? null : import("hls.js").catch(() => null),
+      ]);
+      if (signal.aborted || !playUrl) return;
+      if (!module?.default.isSupported()) {
+        if (!native) throw new Error("当前浏览器不支持 HLS 播放");
+        video.addEventListener("error", () => {
+          setIsVideoReady(false);
+          setPlayerStatus("视频加载失败，请重试");
+        }, { signal });
+        video.src = playUrl;
+        setIsVideoReady(true);
         return;
       }
 
-      try {
-        const response = await fetch(
-          videoApiUrl(`/api/videos/${videoId}/play?token=${encodeURIComponent(token)}`),
-          { headers: { Accept: "application/json" } }
-        );
-        const body = await response.json().catch(() => ({}));
-
-        if (!response.ok) {
-          throw new Error(body.message || body.code || "获取播放地址失败");
-        }
-
-        if (cancelled) return;
-
-        const playUrl = body.playUrl as string;
-        if (!playUrl) {
-          throw new Error("视频 API 未返回 playUrl");
-        }
-
-        video.addEventListener("timeupdate", updateTime);
-        video.addEventListener("loadedmetadata", updateDuration);
-        video.addEventListener("durationchange", updateDuration);
-        video.addEventListener("play", handlePlay);
-        video.addEventListener("pause", handlePause);
-        video.addEventListener("ended", handleEnded);
-        video.addEventListener("loadeddata", updateDuration);
-
-        if (token) {
-          watchLogIntervalId = window.setInterval(() => {
-            flushWatchLog(token);
-          }, 15000);
-        }
-
-        if (video.canPlayType("application/vnd.apple.mpegurl")) {
-          video.src = playUrl;
-          setIsVideoReady(true);
-          setPlayerStatus("");
+      const Hls = module.default;
+      hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: false,
+        startPosition: pendingResumeTimeRef.current || -1,
+        // Load just enough to show the selected frame until playback begins.
+        maxBufferLength: 1,
+        maxMaxBufferLength: 1,
+      });
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        if (!signal.aborted) setIsVideoReady(true);
+      });
+      let recovered = false;
+      hls.on(Hls.Events.ERROR, (_event, data) => {
+        if (signal.aborted || !data.fatal) return;
+        if (!recovered && data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          recovered = true;
+          hls?.recoverMediaError();
           return;
         }
-
-        if (!Hls.isSupported()) {
-          setPlayerStatus("当前浏览器不支持 HLS 播放");
-          return;
-        }
-
-        const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
-        hlsRef.current = hls;
-        hls.loadSource(playUrl);
-        hls.attachMedia(video);
-
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          setIsVideoReady(true);
-          setPlayerStatus("");
-        });
-
-        hls.on(Hls.Events.FRAG_LOADED, (_event, data) => {
-          const segmentName =
-            data.frag?.relurl ||
-            data.frag?.url?.split("?")[0]?.split("/").pop() ||
-            "";
-          if (token) reportSegment(token, segmentName);
-          if (token) flushWatchLog(token);
-        });
-
-        hls.on(Hls.Events.ERROR, (_event, data) => {
-          console.warn("HLS 播放错误:", data);
-          if (!data.fatal) return;
-
-          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-            setPlayerStatus("网络异常，正在重试...");
-            hls.startLoad();
-          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-            setPlayerStatus("媒体异常，正在恢复...");
-            hls.recoverMediaError();
-          } else {
-            setPlayerStatus(`播放失败: ${data.details}`);
-            destroyHls();
-          }
-        });
-      } catch (error: any) {
-        setPlayerStatus(error.message || "播放失败");
-      }
+        setIsVideoReady(false);
+        setPlayerStatus("视频加载失败，请重试");
+      });
+      hls.loadSource(playUrl);
+      hls.attachMedia(video);
     };
 
-    setupPlayer();
-
-    return () => {
-      cancelled = true;
-      video.removeEventListener("timeupdate", updateTime);
-      video.removeEventListener("loadedmetadata", updateDuration);
-      video.removeEventListener("durationchange", updateDuration);
-      video.removeEventListener("play", handlePlay);
-      video.removeEventListener("pause", handlePause);
-      video.removeEventListener("ended", handleEnded);
-      video.removeEventListener("loadeddata", updateDuration);
-      if (watchLogIntervalId) {
-        window.clearInterval(watchLogIntervalId);
+    void load().catch((error) => {
+      if (!signal.aborted) {
+        setPlayerStatus(error instanceof TypeError ? "网络异常，视频加载失败" : error.message || "视频加载失败");
       }
-      saveLessonProgress(
-        currentLesson,
-        video.currentTime,
-        video.duration || duration,
-        true,
-        Math.floor(watchedSecondsSinceLastLog),
-        `lesson:${lessonId}`
-      );
-      destroyHls();
+    });
+    return () => {
+      controller.abort();
+      save(true);
+      hls?.destroy();
+      video.pause();
+      if (video.hasAttribute("src")) {
+        video.removeAttribute("src");
+        video.load();
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    currentLesson?.id,
-    currentLesson?.videoId,
-    currentLesson?.accessReason,
-    isAuthenticated,
-    isAuthLoading,
-  ]);
+  }, [currentLesson?.id, currentLesson?.videoId, canLoadVideo, owner, retry]);
 
   const handleStartPlayback = async () => {
     const video = videoRef.current;
@@ -1139,7 +832,7 @@ export default function CoursePlayer({
     try {
       await video.play();
     } catch {
-      setPlayerStatus("播放失败，请再点一次");
+      if (videoRef.current === video) setPlayerStatus("播放失败，请再点一次");
     }
   };
 
@@ -1344,6 +1037,8 @@ export default function CoursePlayer({
                     </div>
                   )}
                   <video
+                    key={currentLesson.id}
+                    data-lesson={currentLesson.id}
                     ref={videoRef}
                     className="h-full w-full bg-black object-contain"
                     aria-label={currentLesson.title}
@@ -1352,8 +1047,14 @@ export default function CoursePlayer({
                     preload="metadata"
                   />
                   {playerStatus && canShowPlayer && (
-                    <div role="status" className="pointer-events-none absolute left-3 top-3 rounded-md bg-black/70 px-3 py-1.5 text-xs text-white">
+                    <div role="status" className="absolute left-3 top-3 rounded-md bg-black/70 px-3 py-1.5 text-xs text-white">
                       {playerStatus}
+                      {!isVideoReady && playerStatus !== videoLoadingLabel && (
+                        <button type="button" className="ml-3 font-medium underline" onClick={() => {
+                          pendingResumeTimeRef.current ||= videoRef.current?.currentTime || 0;
+                          setRetry((n) => n + 1);
+                        }}>重新加载</button>
+                      )}
                     </div>
                   )}
                   {canShowPlayer && currentLesson.hasVideo && isVideoReady && !isPlaying && (
@@ -1643,9 +1344,7 @@ export default function CoursePlayer({
             ))}
             {learningWorkspaceTab === "lesson" && currentLesson.contentMarkdown && (
               <div className="document-prose prose prose-slate max-w-none p-5 prose-headings:scroll-mt-24 prose-pre:overflow-x-auto">
-                <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ code: CodeBlock as any }}>
-                  {currentLesson.contentMarkdown}
-                </ReactMarkdown>
+                <LessonMarkdown>{currentLesson.contentMarkdown}</LessonMarkdown>
               </div>
             )}
           </section>
