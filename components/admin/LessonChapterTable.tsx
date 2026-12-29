@@ -4,6 +4,7 @@ import { useMemo, useRef, useState, type HTMLAttributes } from 'react';
 import { App, Button, InputNumber, Space, Table, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { EditOutlined, HolderOutlined } from '@ant-design/icons';
+import { formatVideoDuration } from '@/lib/admin/videoApiClient';
 import { isDocumentOnlyLesson } from '@/lib/lessonContent';
 
 export interface LessonRow {
@@ -224,10 +225,10 @@ export default function LessonChapterTable({
     },
     {
       title: '时长',
-      dataIndex: 'duration',
-      key: 'duration',
-      width: 80,
-      render: (duration?: string) => duration || '-',
+      dataIndex: 'durationSeconds',
+      key: 'durationSeconds',
+      width: 96,
+      render: (seconds, lesson) => lesson.duration || formatVideoDuration(seconds),
     },
     {
       title: '免费',
@@ -255,7 +256,11 @@ export default function LessonChapterTable({
       width: 120,
       render: (_, record) => (
         <Space size={4} wrap>
-          {record.coursewareUrl ? <Tag color="cyan">课件</Tag> : null}
+          {record.coursewareUrl && (/^https?:\/\//i.test(record.coursewareUrl) || record.coursewareUrl.startsWith('/api/courses/')) ? (
+            <a href={record.coursewareUrl} target="_blank" rel="noopener noreferrer" title={record.coursewareName || '课件'}>
+              查看课件
+            </a>
+          ) : record.coursewareUrl ? <Tag>课件</Tag> : null}
           {record.contentMarkdown ? <Tag color="geekblue">讲义</Tag> : null}
           {!record.coursewareUrl && !record.contentMarkdown ? '-' : null}
         </Space>
