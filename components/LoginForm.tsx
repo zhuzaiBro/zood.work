@@ -1,109 +1,138 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { emailCallbackUrl } from '@/lib/auth/redirect'
 import { useUserStore } from '@/store/userStore'
 
-export default function LoginForm() {
+function authMessage(error: { code?: string; status?: number }) {
+  if (error.status === 429) return '操作过于频繁，请稍后再试。'
+  switch (error.code) {
+    case 'invalid_credentials': return '邮箱或密码不正确，请检查后再试。'
+    case 'email_not_confirmed': return '邮箱还未验证，请点击最新验证邮件中的链接。'
+    case 'weak_password': return '密码强度不足，请使用更长的密码，搭配字母和数字。'
+    case 'email_address_invalid': return '邮箱地址无效，请检查后再试。'
+    case 'user_already_exists':
+    case 'email_exists': return '请尝试直接登录，或通过「忘记密码」找回账号。'
+    default: return '暂时无法完成操作，请稍后重试。'
+  }
+}
+
+type Props = { next: string; notice?: string; passwordUpdated: boolean }
+
+export default function LoginForm({ next, notice, passwordUpdated }: Props) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
   const [isSignUp, setIsSignUp] = useState(false)
+  const [busy, setBusy] = useState<'submit' | 'resend' | 'github' | null>(null)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState(
+    passwordUpdated ? '密码已更新，请用新密码登录。'
+      : notice === 'expired' ? '验证链接已使用或已过期。如果已经验证过，请直接登录。'
+      : notice === 'continue' ? '未能自动登录。请用注册时的邮箱和密码登录，无需重新注册。'
+      : notice === 'github' ? 'GitHub 登录未完成，请重试。' : '',
+  )
+  const [canResend, setCanResend] = useState(notice === 'continue' || notice === 'expired')
+  const emailField = useRef<HTMLInputElement>(null)
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const { initialize } = useUserStore()
-  const passwordUpdated = searchParams.get('reset') === 'success'
-  const redirectTarget = searchParams.get('redirect') || '/'
-  const safeRedirectTarget =
-    redirectTarget.startsWith('/') && !redirectTarget.startsWith('//')
-      ? redirectTarget
-      : '/'
+  const initialize = useUserStore(state => state.initialize)
+  const isLoading = busy !== null
 
-  const handleGithubLogin = async () => {
-    setIsLoading(true)
+  async function handleGithubLogin() {
+    setBusy('github')
     setError('')
     try {
-      const supabase = createClient()
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'github',
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeRedirectTarget)}`,
-        },
+      const callback = new URL('/auth/callback', window.location.origin)
+      callback.searchParams.set('next', next)
+      callback.searchParams.set('flow', 'github')
+      const { error } = await createClient().auth.signInWithOAuth({
+        provider: 'github', options: { redirectTo: callback.href },
       })
       if (error) throw error
-    } catch (err: any) {
-      console.error('GitHub login error:', err)
-      setError(err.message || 'GitHub 登录失败')
-      setIsLoading(false)
+    } catch {
+      setError('GitHub 登录未完成，请重试。')
+      setBusy(null)
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  async function resend() {
+    if (isLoading || !emailField.current?.reportValidity()) return
+    setBusy('resend')
     setError('')
     setMessage('')
-    setIsLoading(true)
-
     try {
-      const supabase = createClient()
-
-      if (isSignUp) {
-        // 注册
-        const { error: signUpError } = await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeRedirectTarget)}`,
-          },
-        })
-
-        if (signUpError) throw signUpError
-
-        setMessage('注册成功！请检查您的邮箱以验证账户。')
-        setEmail('')
-        setPassword('')
-      } else {
-        // 登录
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        })
-
-        if (signInError) throw signInError
-
-        // 登录成功后，手动初始化用户状态
-        await initialize()
-
-        router.push(safeRedirectTarget)
-        router.refresh()
-      }
-    } catch (err: any) {
-      console.error('Auth error:', err)
-      setError(err.message || '操作失败，请重试')
+      const { error } = await createClient().auth.resend({
+        type: 'signup', email: email.trim(),
+        options: { emailRedirectTo: emailCallbackUrl(window.location.origin, next) },
+      })
+      if (error) setError(authMessage(error))
+      else setMessage('如果该邮箱仍需验证，你会收到一封新邮件。请使用最新链接，再回来登录。')
+    } catch {
+      setError('邮件发送失败，请检查网络后重试。')
     } finally {
-      setIsLoading(false)
+      setBusy(null)
+    }
+  }
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (isLoading) return
+    setError('')
+    setMessage('')
+    setBusy('submit')
+    try {
+      const { auth } = createClient()
+      const credentials = { email: email.trim(), password }
+      const { data, error } = isSignUp
+        ? await auth.signUp({
+            ...credentials,
+            options: { emailRedirectTo: emailCallbackUrl(window.location.origin, next) },
+          })
+        : await auth.signInWithPassword(credentials)
+
+      if (error) {
+        if (error.code === 'email_not_confirmed') setCanResend(true)
+        setError(authMessage(error))
+      } else if (data.session) {
+        await initialize()
+        router.replace(next)
+        router.refresh()
+      } else if (isSignUp) {
+        setPassword('')
+        setIsSignUp(false)
+        setCanResend(true)
+        setMessage('请查收验证邮件，点击邮件中的链接。如果在其他浏览器打开，验证后可回到这里登录。')
+      }
+    } catch {
+      setError('连接失败，请检查网络后重试。')
+    } finally {
+      setBusy(null)
     }
   }
 
   return (
     <div className="space-y-6">
-      {passwordUpdated && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800">密码已更新，请用新密码登录。</p>}
+      <h1 className="text-center text-2xl font-bold">{isSignUp ? '邮箱注册' : '登录'}</h1>
+      {message && (
+        <p role="status" className="rounded-lg bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700 dark:bg-gray-900 dark:text-gray-200">
+          {message}
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="email" className="block text-sm font-medium mb-2">
-            邮箱
-          </label>
+          <label htmlFor="email" className="mb-2 block text-sm font-medium">邮箱</label>
           <input
+            ref={emailField}
             id="email"
+            name="email"
             type="email"
             autoComplete="email"
+            autoCapitalize="none"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+            onChange={e => setEmail(e.target.value)}
+            className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base outline-brand-500 dark:border-gray-600 dark:bg-gray-700"
             required
             disabled={isLoading}
           />
@@ -116,52 +145,50 @@ export default function LoginForm() {
           </div>
           <input
             id="password"
+            name="password"
             type="password"
-            autoComplete={isSignUp ? "new-password" : "current-password"}
+            autoComplete={isSignUp ? 'new-password' : 'current-password'}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent dark:bg-gray-700 dark:text-white"
+            onChange={e => setPassword(e.target.value)}
+            className="h-11 w-full rounded-lg border border-gray-300 px-3 text-base outline-brand-500 dark:border-gray-600 dark:bg-gray-700"
             required
             disabled={isLoading}
             minLength={6}
           />
         </div>
 
-        {error && (
-          <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
-            {error}
-          </div>
-        )}
-
-        {message && (
-          <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 px-4 py-3 rounded-lg text-sm">
-            {message}
-          </div>
-        )}
+        {error && <p role="alert" className="text-sm leading-6 text-red-700 dark:text-red-300">{error}</p>}
 
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-brand-600 text-white py-3 rounded-lg hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
+          className="w-full rounded-lg bg-brand-600 py-3 font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
-          {isLoading ? '处理中...' : isSignUp ? '注册' : '登录'}
+          {busy === 'submit' ? '处理中…' : isSignUp ? '注册' : '登录'}
         </button>
+
+        {canResend && !isSignUp && (
+          <button type="button" onClick={resend} disabled={isLoading} className="w-full rounded-lg border border-slate-200 py-3 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50 dark:border-gray-600 dark:hover:bg-gray-700">
+            {busy === 'resend' ? '发送中…' : '重新发送验证邮件'}
+          </button>
+        )}
 
         <div className="text-center">
           <button
             type="button"
+            disabled={isLoading}
             onClick={() => {
               setIsSignUp(!isSignUp)
               setError('')
               setMessage('')
+              setPassword('')
             }}
-            className="text-brand-600 hover:text-brand-800 dark:text-brand-400 dark:hover:text-brand-300 text-sm"
+            className="text-sm text-brand-600 hover:text-brand-800 dark:text-brand-400 dark:hover:text-brand-300"
           >
             {isSignUp ? '已有账户？点击登录' : '没有账户？点击注册'}
           </button>
         </div>
       </form>
-
       {/* 分隔线 */}
       <div className="relative">
         <div className="absolute inset-0 flex items-center">

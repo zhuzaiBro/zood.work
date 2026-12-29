@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { isAuthSessionMissingError } from '@supabase/supabase-js'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { User, UserProfile, UserState } from '@/types/user'
 import { createClient } from '@/lib/supabase/client'
@@ -97,7 +98,7 @@ export const useUserStore = create<UserStore>()(
           // 1. 获取当前用户 Session
           const { data: { user }, error: userError } = await supabase.auth.getUser()
           
-          if (userError) {
+          if (userError && !isAuthSessionMissingError(userError)) {
             console.error('Failed to get user:', userError)
           }
           
