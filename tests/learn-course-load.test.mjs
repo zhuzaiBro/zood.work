@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { initialLessonId, lessonAccess, planCourseLoad } from '../lib/learn/courseLoadPlan.ts'
 
-test('only an unlocked, published trial with a video ID plays for a guest', () => {
+test('published trials use the same public stream for guests and signed-in users', () => {
   const trial = { hasVideo: true, videoId: 'video', isFree: true, isLocked: false }
   assert.equal(lessonAccess(trial, true, false), 'preview')
-  assert.equal(lessonAccess(trial, true, true), 'play')
+  assert.equal(lessonAccess(trial, true, true), 'preview')
   assert.equal(lessonAccess(trial, false, false), 'login')
+  assert.equal(lessonAccess(trial, false, true), 'play')
+  assert.equal(lessonAccess({ ...trial, isFree: false }, true, true), 'play')
   for (const override of [{ isFree: false }, { videoId: null }, { isLocked: true }, { accessReason: 'login' }]) {
     assert.equal(lessonAccess({ ...trial, ...override }, true, false), 'login')
   }

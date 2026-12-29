@@ -15,8 +15,8 @@ export function lessonAccess(lesson: LessonAccess | null, published: boolean, si
   if (lesson.accessReason === "login") return "login";
   if (lesson.isLocked || lesson.accessReason === "purchase") return signedIn ? "purchase" : "login";
   if (!lesson.hasVideo) return null;
-  if (signedIn) return "play";
-  return published && lesson.isFree && lesson.videoId ? "preview" : "login";
+  if (published && lesson.isFree && lesson.videoId) return "preview";
+  return signedIn ? "play" : "login";
 }
 
 export type CourseLoadState = {

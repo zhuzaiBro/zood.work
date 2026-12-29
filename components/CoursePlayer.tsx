@@ -232,7 +232,6 @@ export default function CoursePlayer({
     : "/learn";
   const loginHref = `/login?redirect=${encodeURIComponent(loginRedirectPath)}`;
   const access = lessonAccess(currentLesson, course?.status === "published", Boolean(owner && (isAuthenticated || isAuthLoading)));
-  const guestPreview = access === "preview" && !owner;
   const requiresLoginToWatch = access === "login" && !isAuthLoading;
   const codeExamples = useMemo(
     () => extractLessonCodeExamples(currentLesson?.contentMarkdown),
@@ -688,15 +687,11 @@ export default function CoursePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseId, requestedLessonId, user?.id, isAuthenticated, isAuthLoading]);
 
-  // The course API only exposes video IDs the caller may play. Start the
-  // separate playback check as soon as that response arrives, before profile.
-  const canLoadVideo = guestPreview || access === "play";
-
   useEffect(() => {
     const video = videoRef.current;
     const lesson = currentLesson;
     const videoId = lesson?.videoId;
-    if (!video || !canLoadVideo || !lesson || !videoId) return;
+    if (!video || !lesson || !videoId || (access !== "preview" && access !== "play")) return;
 
     const controller = new AbortController();
     const { signal } = controller;
@@ -764,14 +759,14 @@ export default function CoursePlayer({
     window.addEventListener("pagehide", () => save(true), { signal });
 
     const getPlayUrl = async () => {
-      const session = guestPreview ? null : await browserSession();
+      const base = videoApiUrl(`/api/videos/${videoId}`);
+      if (access === "preview") return `${base}/preview/index.m3u8`;
+
+      const session = await browserSession();
       if (signal.aborted) return;
-      if (!guestPreview && session?.user.id !== owner) throw new Error("请先登录后观看视频");
-      const action = guestPreview ? "preview" : "play";
-      const headers = new Headers({ Accept: "application/json" });
-      if (session) headers.set("Authorization", `Bearer ${session.access_token}`);
-      const response = await fetch(videoApiUrl(`/api/videos/${videoId}/${action}`), {
-        headers,
+      if (!session || session.user.id !== owner) throw new Error("请先登录后观看视频");
+      const response = await fetch(`${base}/play`, {
+        headers: { Accept: "application/json", Authorization: `Bearer ${session.access_token}` },
         cache: "no-store",
         signal,
       });
@@ -853,7 +848,7 @@ export default function CoursePlayer({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentLesson?.id, currentLesson?.videoId, canLoadVideo, guestPreview, owner, retry]);
+  }, [currentLesson?.id, currentLesson?.videoId, access, owner, retry]);
 
   const handleStartPlayback = async () => {
     const video = videoRef.current;
