@@ -3,7 +3,7 @@ import { getPublishedCoursesWithStats } from '@/lib/courses/getPublishedCoursesW
 import { pageMetadata } from '@/lib/site-positioning'
 import { VIDEO_API_BASE_URL } from '@/lib/videoApi'
 
-type PageProps = { searchParams: Promise<{ courseId?: string | string[] }> }
+type PageProps = { searchParams: Promise<{ courseId?: string | string[]; lessonId?: string; tab?: string }> }
 
 async function readCourseId({ searchParams }: PageProps) {
   const { courseId } = await searchParams
@@ -25,11 +25,12 @@ export async function generateMetadata(props: PageProps) {
 
 export default async function LearnPage(props: PageProps) {
   const courseId = await readCourseId(props)
+  const { lessonId, tab } = await props.searchParams
   return (
     <>
       <link rel="preconnect" href={VIDEO_API_BASE_URL} crossOrigin="anonymous" />
       <link rel="preconnect" href="https://workspace.zood.work" crossOrigin="anonymous" />
-      <CoursePlayer key={courseId} courseId={courseId} />
+      <CoursePlayer key={`${courseId}:${lessonId}:${tab}`} courseId={courseId} requestedLessonId={lessonId} openNotes={tab === 'notes'} />
     </>
   )
 }

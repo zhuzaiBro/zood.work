@@ -3,6 +3,7 @@
 import { Layout, Menu, Typography, Button, theme } from 'antd';
 import {
   InboxOutlined,
+  CommentOutlined,
   FileTextOutlined,
   HomeOutlined,
   CustomerServiceOutlined,
@@ -31,6 +32,11 @@ const menuItems = [
     key: '/admin/videoManage',
     icon: <VideoCameraOutlined />,
     label: <Link href="/admin/videoManage">视频管理</Link>,
+  },
+  {
+    key: '/admin/course-notes',
+    icon: <CommentOutlined />,
+    label: <Link href="/admin/course-notes">笔记与讨论审核</Link>,
   },
   {
     key: '/admin/users',

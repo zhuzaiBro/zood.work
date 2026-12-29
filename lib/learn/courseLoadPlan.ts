@@ -1,5 +1,24 @@
 export type CourseLoadMode = "auth" | "anon";
 
+type LessonAccess = {
+  isLocked: boolean;
+  isFree: boolean;
+  hasVideo?: boolean;
+  videoId?: string | null;
+  accessReason?: "login" | "purchase" | null;
+};
+
+// An explicit rejection from the course API always takes precedence over a
+// stale free flag. A zero price does not mean a lesson is a trial.
+export function lessonAccess(lesson: LessonAccess | null, published: boolean, signedIn: boolean) {
+  if (!lesson) return null;
+  if (lesson.accessReason === "login") return "login";
+  if (lesson.isLocked || lesson.accessReason === "purchase") return signedIn ? "purchase" : "login";
+  if (!lesson.hasVideo) return null;
+  if (signedIn) return "play";
+  return published && lesson.isFree && lesson.videoId ? "preview" : "login";
+}
+
 export type CourseLoadState = {
   courseId: string;
   mode: CourseLoadMode;

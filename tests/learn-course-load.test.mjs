@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { initialLessonId, planCourseLoad } from '../lib/learn/courseLoadPlan.ts'
+import { initialLessonId, lessonAccess, planCourseLoad } from '../lib/learn/courseLoadPlan.ts'
+
+test('only an unlocked, published trial with a video ID plays for a guest', () => {
+  const trial = { hasVideo: true, videoId: 'video', isFree: true, isLocked: false }
+  assert.equal(lessonAccess(trial, true, false), 'preview')
+  assert.equal(lessonAccess(trial, true, true), 'play')
+  assert.equal(lessonAccess(trial, false, false), 'login')
+  for (const override of [{ isFree: false }, { videoId: null }, { isLocked: true }, { accessReason: 'login' }]) {
+    assert.equal(lessonAccess({ ...trial, ...override }, true, false), 'login')
+  }
+})
+
+test('paid lessons and paid documents show login to guests and purchase for unenrolled accounts', () => {
+  for (const hasVideo of [true, false]) {
+    const paid = { hasVideo, isLocked: true, isFree: false }
+    assert.equal(lessonAccess({ ...paid, accessReason: 'login' }, true, false), 'login')
+    assert.equal(lessonAccess({ ...paid, accessReason: 'purchase' }, true, true), 'purchase')
+  }
+})
 
 const courseId = '2afaa677-1f07-4d36-9b25-129a5fd346f1'
 

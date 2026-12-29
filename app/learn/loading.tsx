@@ -23,7 +23,8 @@ export default function PlayerLoading() {
           </div>
         </div>
         <div className={styles.sidebar}>
-          <div className="flex h-12 shrink-0 items-center gap-5 border-b border-slate-100 px-4">
+          <div className="flex h-12 shrink-0 items-center gap-3 border-b border-slate-100 px-4">
+            <Skeleton className="h-4 w-14" />
             <Skeleton className="h-4 w-14" />
             <Skeleton className="h-4 w-14" />
           </div>

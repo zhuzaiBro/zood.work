@@ -19,8 +19,10 @@ import dynamic from "next/dynamic";
 import { browserSession } from "@/lib/auth/session";
 import { readBookmark, resumePosition, type CourseProgress } from "@/lib/learn/courseProgress";
 import { platformRequest } from "@/lib/platform/client";
+import type { NoteDraft } from "@/lib/learn/courseNotes";
 import {
   initialLessonId,
+  lessonAccess,
   planCourseLoad,
   type CourseLoadState,
 } from "@/lib/learn/courseLoadPlan";
@@ -34,6 +36,9 @@ import {
 } from "@/lib/lessonContent";
 
 const CodeBlock = dynamic(() => import("@/components/CodeBlock"));
+const CourseNotes = dynamic(() => import("@/components/CourseNotes"), {
+  loading: () => <div role="status" className="p-4 text-sm text-slate-500">正在加载笔记和讨论…</div>,
+});
 const videoLoadingLabel = "正在加载视频…";
 const LessonMarkdown = dynamic(() => import("@/components/LessonMarkdown"));
 const LessonDocumentViewer = dynamic(() => import("@/components/LessonDocumentViewer"), {
@@ -48,6 +53,7 @@ interface Lesson {
   durationSeconds?: number;
   isFree: boolean;
   hasVideo?: boolean;
+  hasDocument?: boolean;
   isLocked: boolean;
   coursewareName?: string | null;
   coursewareUrl?: string | null;
@@ -81,6 +87,8 @@ interface CourseDetail {
 interface CoursePlayerProps {
   courseId?: string;
   courseTitle?: string;
+  requestedLessonId?: string;
+  openNotes?: boolean;
 }
 
 interface LocalLessonProgress {
@@ -135,8 +143,8 @@ const fetchCourseFromPlatform = async (
   token: string | null,
 ): Promise<{ course: CourseDetail; chapters: Chapter[] }> => {
   return platformRequest<{ course: CourseDetail; chapters: Chapter[] }>(
-    `/api/platform/courses/${targetCourseId}`,
-    token ? { token, cache: "no-store" } : {},
+    `/api/platform/courses/${targetCourseId}?view=player`,
+    { token, cache: "no-store" },
   );
 };
 
@@ -155,9 +163,12 @@ const fetchFirstPublishedCourseFromPlatform = async (
 export default function CoursePlayer({
   courseId,
   courseTitle,
+  requestedLessonId,
+  openNotes,
 }: CoursePlayerProps) {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const [activeTab, setActiveTab] = useState("catalog");
+  const [activeTab, setActiveTab] = useState(openNotes ? "notes" : "catalog");
+  const noteDrafts = useRef(new Map<string, NoteDraft>());
   const [selectedChapter, setSelectedChapter] = useState<string>("all");
   const [expandedChapters, setExpandedChapters] = useState<Set<string>>(
     new Set()
@@ -202,6 +213,7 @@ export default function CoursePlayer({
 
   const tabs = [
     { id: "catalog", label: "课程目录" },
+    { id: "notes", label: "笔记/讨论" },
     { id: "details", label: "课程详情" },
   ];
 
@@ -215,14 +227,13 @@ export default function CoursePlayer({
         ? "平台已开通"
         : "已开通";
   const coursePrice = Number(course?.price ?? 0);
-  const loginRedirectPath = courseId
-    ? `/learn?courseId=${encodeURIComponent(courseId)}`
+  const loginRedirectPath = course && currentLesson
+    ? `/learn?courseId=${course.id}&lessonId=${currentLesson.id}${activeTab === "notes" ? "&tab=notes" : ""}`
     : "/learn";
   const loginHref = `/login?redirect=${encodeURIComponent(loginRedirectPath)}`;
-  const requiresLoginToWatch =
-    !isAuthLoading &&
-    Boolean(currentLesson?.hasVideo) &&
-    (!isAuthenticated || currentLesson?.accessReason === "login");
+  const access = lessonAccess(currentLesson, course?.status === "published", Boolean(owner && (isAuthenticated || isAuthLoading)));
+  const guestPreview = access === "preview" && !owner;
+  const requiresLoginToWatch = access === "login" && !isAuthLoading;
   const codeExamples = useMemo(
     () => extractLessonCodeExamples(currentLesson?.contentMarkdown),
     [currentLesson?.contentMarkdown],
@@ -647,8 +658,11 @@ export default function CoursePlayer({
         const local = getLocalProgress(loadedCourseId, account);
         const lessons = flattenLessons(nextChapters);
         const lessonId = initialLessonId(lessons.map((lesson) => lesson.id), local?.lessonId);
-        const initial = lessons.find((lesson) => lesson.id === lessonId);
-        if (initial) openLesson(initial, nextChapters, loadedCourseId, true);
+        const requested = lessons.find((lesson) => lesson.id === requestedLessonId);
+        const saved = lessons.find((lesson) => lesson.id === lessonId);
+        const trial = !account && saved?.isLocked && lessons.find((lesson) => lesson.isFree && lesson.videoId && !lesson.isLocked);
+        const initial = requested || trial || saved;
+        if (initial) openLesson(initial, nextChapters, loadedCourseId, !requested);
         else setCurrentLesson(null);
         setIsLoading(false);
       } catch (err: any) {
@@ -670,12 +684,11 @@ export default function CoursePlayer({
       if (timeoutId !== null) window.clearTimeout(timeoutId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [courseId, user?.id, isAuthenticated, isAuthLoading]);
+  }, [courseId, requestedLessonId, user?.id, isAuthenticated, isAuthLoading]);
 
   // The course API only exposes video IDs the caller may play. Start the
   // separate playback check as soon as that response arrives, before profile.
-  const canLoadVideo = Boolean(owner && (isAuthenticated || isAuthLoading) &&
-    currentLesson?.hasVideo && !currentLesson.isLocked && !currentLesson.accessReason);
+  const canLoadVideo = guestPreview || access === "play";
 
   useEffect(() => {
     const video = videoRef.current;
@@ -743,11 +756,14 @@ export default function CoursePlayer({
     window.addEventListener("pagehide", () => save(true), { signal });
 
     const getPlayUrl = async () => {
-      const session = await browserSession();
+      const session = guestPreview ? null : await browserSession();
       if (signal.aborted) return;
-      if (!session || session.user.id !== owner) throw new Error("请先登录后观看视频");
-      const response = await fetch(videoApiUrl(`/api/videos/${videoId}/play`), {
-        headers: { Authorization: `Bearer ${session.access_token}`, Accept: "application/json" },
+      if (!guestPreview && session?.user.id !== owner) throw new Error("请先登录后观看视频");
+      const action = guestPreview ? "preview" : "play";
+      const headers = new Headers({ Accept: "application/json" });
+      if (session) headers.set("Authorization", `Bearer ${session.access_token}`);
+      const response = await fetch(videoApiUrl(`/api/videos/${videoId}/${action}`), {
+        headers,
         cache: "no-store",
         signal,
       });
@@ -822,7 +838,7 @@ export default function CoursePlayer({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentLesson?.id, currentLesson?.videoId, canLoadVideo, owner, retry]);
+  }, [currentLesson?.id, currentLesson?.videoId, canLoadVideo, guestPreview, owner, retry]);
 
   const handleStartPlayback = async () => {
     const video = videoRef.current;
@@ -848,7 +864,7 @@ export default function CoursePlayer({
     Boolean(currentLesson) &&
     !isCurrentDocumentOnly &&
     !requiresLoginToWatch &&
-    currentLesson?.accessReason !== "purchase";
+    access !== "purchase";
 
   const showFloatingPlayer = canShowPlayer && isMiniPlayer && !miniPlayerDismissed;
   const showMiniPlayer = showFloatingPlayer && currentLesson?.hasVideo && isVideoReady;
@@ -958,14 +974,6 @@ export default function CoursePlayer({
             目录
           </a>
         )}
-        {!isAuthenticated && !requiresLoginToWatch && (
-          <Link
-            href={loginHref}
-            className="hidden rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700 sm:block"
-          >
-            登录后看视频
-          </Link>
-        )}
         {(course?.isFree || (isPaidCourse && hasCourseAccess)) && (
           <span className="shrink-0 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
             {course?.isFree ? "免费课程" : accessBadgeText}
@@ -1070,12 +1078,15 @@ export default function CoursePlayer({
                       </svg>
                     </button>
                   )}
-                  {(requiresLoginToWatch || currentLesson.accessReason === "purchase") && (
+                  {(requiresLoginToWatch || access === "purchase") && (
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950 px-4 text-center text-white">
                       <LockOutlined className="text-2xl text-slate-400" />
                       <p className="font-semibold sm:text-lg">
-                        {requiresLoginToWatch ? "登录后即可观看视频课程" : "开通课程后即可观看本节视频"}
+                        {requiresLoginToWatch ? (isPaidCourse ? "这是付费课时，请先登录" : "请先登录后观看") : "开通课程后即可学习本节内容"}
                       </p>
+                      {requiresLoginToWatch && isPaidCourse && (
+                        <p className="text-xs text-slate-300">登录后可查看开通状态，已开通可直接学习</p>
+                      )}
                       {shouldShowPurchaseButton && !requiresLoginToWatch ? (
                         <button
                           type="button"
@@ -1147,14 +1158,14 @@ export default function CoursePlayer({
         <aside id="course-catalog" aria-label="课程导航" className={styles.sidebar}>
           <div className="flex h-12 shrink-0 items-center justify-center border-b border-slate-100 px-2">
             {!isSidebarCollapsed && (
-              <div className="flex h-full flex-1 gap-5 pl-2">
+              <div className="flex h-full min-w-0 flex-1 justify-around gap-1">
                 {tabs.map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     aria-pressed={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
-                    className={`border-b-2 text-sm font-semibold transition ${
+                    className={`whitespace-nowrap border-b-2 text-[13px] font-semibold transition min-[1350px]:text-sm ${
                       activeTab === tab.id
                         ? "border-brand-600 text-brand-700"
                         : "border-transparent text-slate-500 hover:text-slate-900"
@@ -1195,6 +1206,19 @@ export default function CoursePlayer({
                   {String(lessonOffset + index + 1).padStart(2, "0")}
                 </button>
               ))}
+            </div>
+          ) : activeTab === "notes" ? (
+            <div className={styles.list} key={`${user?.id}:${currentLesson?.id}`}>
+              {currentLesson && course ? (
+                <CourseNotes
+                  courseId={course.id}
+                  lessonId={currentLesson.id}
+                  lessonTitle={currentLesson.title}
+                  loginHref={loginHref}
+                  viewerId={user?.id}
+                  drafts={noteDrafts}
+                />
+              ) : <p className="p-4 text-sm text-slate-500">请先选择课时</p>}
             </div>
           ) : activeTab === "details" ? (
             <div className={`${styles.list} space-y-3 p-4 text-sm`}>
@@ -1247,7 +1271,7 @@ export default function CoursePlayer({
                     </button>
                     {expandedChapters.has(chapter.id) && chapter.lessons.map((lesson, index) => {
                       const active = currentLesson?.id === lesson.id;
-                      const documentOnly = isDocumentOnlyLesson(lesson);
+                      const documentOnly = !lesson.hasVideo && (lesson.hasDocument || isDocumentOnlyLesson(lesson));
                       const number = String(index + 1).padStart(2, "0");
                       return (
                         <button
@@ -1273,8 +1297,8 @@ export default function CoursePlayer({
                             {lesson.isFree && isPaidCourse && !documentOnly && <span className="text-emerald-700">试听</span>}
                             {!documentOnly && lesson.coursewareUrl && <PaperClipOutlined aria-label="课件" />}
                             {!documentOnly && lesson.contentMarkdown?.includes("```") && <CodeOutlined aria-label="代码" />}
-                            {lesson.hasVideo && (lesson.isLocked || lesson.accessReason === "login") && (
-                              <LockOutlined aria-label={lesson.accessReason === "login" ? "视频需登录" : "需开通课程"} />
+                            {(lesson.isLocked || lesson.accessReason === "login") && (
+                              <LockOutlined aria-label={lesson.accessReason === "login" ? "需登录" : "需开通课程"} />
                             )}
                           </span>
                         </button>
