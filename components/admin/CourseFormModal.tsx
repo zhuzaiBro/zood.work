@@ -1,11 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import { Form, Input, Modal } from 'antd';
+import CourseCoverField from '@/components/admin/CourseCoverField';
 import CourseTopicFields, { type CourseTopicValues } from '@/components/admin/CourseTopicFields';
 
 export type CourseFormValues = CourseTopicValues & {
   title: string;
   description?: string;
+  coverImageUrl?: string;
 };
 
 interface CourseFormModalProps {
@@ -22,8 +25,10 @@ export default function CourseFormModal({
   onSubmit,
 }: CourseFormModalProps) {
   const [form] = Form.useForm<CourseFormValues>();
+  const [uploading, setUploading] = useState(false);
 
   const handleOk = async () => {
+    if (loading || uploading) return;
     const values = await form.validateFields();
     await onSubmit(values);
   };
@@ -37,10 +42,15 @@ export default function CourseFormModal({
       onOk={handleOk}
       okText={loading ? '创建中' : '创建'}
       cancelText="取消"
-      okButtonProps={{ disabled: loading }}
-      destroyOnClose
+      okButtonProps={{ disabled: loading || uploading }}
+      destroyOnHidden
     >
       <Form form={form} layout="vertical" preserve={false}>
+        {open && (
+          <Form.Item name="coverImageUrl" label="课程封面">
+            <CourseCoverField disabled={loading} uploading={uploading} onUploadingChange={setUploading} />
+          </Form.Item>
+        )}
         <Form.Item
           name="title"
           label="课程标题"

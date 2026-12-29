@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { browserUser } from '@/lib/auth/session';
 import { platformBrowser } from '@/lib/platform/client';
 import CourseFormModal, { CourseFormValues } from '@/components/admin/CourseFormModal';
+import CourseCoverStorageModal from '@/components/admin/CourseCoverStorageModal';
 import CourseListTable, { type CourseRow } from '@/components/admin/CourseListTable';
 import { AdminListSkeleton } from '@/components/ui/PageSkeleton';
 import {
@@ -16,7 +17,7 @@ import {
   Space,
   Typography,
 } from 'antd';
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CloudOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 
 const { Title, Text } = Typography;
 
@@ -30,6 +31,7 @@ export default function VideoManagePage() {
   const [loading, setLoading] = useState(false);
   const [creating, setCreating] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [storageOpen, setStorageOpen] = useState(false);
 
   useEffect(() => {
     checkAuth();
@@ -100,6 +102,7 @@ export default function VideoManagePage() {
           body: {
             title,
             description: values.description?.trim() || null,
+            coverImageUrl: values.coverImageUrl || null,
             category: values.category?.trim() || null,
             tags: values.tags ?? [],
           },
@@ -139,14 +142,17 @@ export default function VideoManagePage() {
 
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <Title level={3} style={{ marginBottom: 4 }}>
             视频课程管理
           </Title>
           <Text type="secondary">拖拽或修改排序号调整课程顺序，前台列表按此顺序展示</Text>
         </div>
-        <Space>
+        <Space wrap>
+          <Button icon={<CloudOutlined />} onClick={() => setStorageOpen(true)}>
+            腾讯云存储
+          </Button>
           <Button icon={<ReloadOutlined />} onClick={loadCourses} disabled={loading}>
             {loading ? '刷新中' : '刷新'}
           </Button>
@@ -179,6 +185,7 @@ export default function VideoManagePage() {
         )}
       </Card>
 
+      {storageOpen && <CourseCoverStorageModal onClose={() => setStorageOpen(false)} />}
       <CourseFormModal
         open={createModalOpen}
         loading={creating}

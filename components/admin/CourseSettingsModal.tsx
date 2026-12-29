@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import QiniuUploader from '@/components/QiniuUploader';
+import CourseCoverField from '@/components/admin/CourseCoverField';
 import CourseTopicFields, { type CourseTopicValues } from '@/components/admin/CourseTopicFields';
 import {
-  Button,
   Divider,
   Form,
   Input,
@@ -12,7 +11,6 @@ import {
   Modal,
   Switch,
 } from 'antd';
-import { PictureOutlined } from '@ant-design/icons';
 
 export type CourseSettingsValues = CourseTopicValues & {
   title: string;
@@ -38,7 +36,7 @@ export default function CourseSettingsModal({
   onSubmit,
 }: CourseSettingsModalProps) {
   const [form] = Form.useForm<CourseSettingsValues>();
-  const [coverUrl, setCoverUrl] = useState<string | undefined>();
+  const [uploading, setUploading] = useState(false);
   const isFreeWatch = Form.useWatch('isFree', form);
 
   useEffect(() => {
@@ -52,14 +50,13 @@ export default function CourseSettingsModal({
       isFree: initialValues?.isFree ?? false,
       price: initialValues?.price ?? 0,
     });
-    setCoverUrl(initialValues?.coverImageUrl ?? undefined);
   }, [open, initialValues, form]);
 
   const handleOk = async () => {
+    if (loading || uploading) return;
     const values = await form.validateFields();
     await onSubmit({
       ...values,
-      coverImageUrl: coverUrl ?? '',
       price: values.isFree ? 0 : values.price,
     });
   };
@@ -72,98 +69,26 @@ export default function CourseSettingsModal({
       onOk={handleOk}
       okText={loading ? '保存中' : '保存'}
       cancelText="取消"
-      okButtonProps={{ disabled: loading }}
+      okButtonProps={{ disabled: loading || uploading }}
       width={560}
-      destroyOnClose
+      destroyOnHidden
     >
       <Form form={form} layout="vertical">
-        <Form.Item name="coverImageUrl" hidden>
-          <Input />
+        {open && (
+          <Form.Item name="coverImageUrl" label="课程封面">
+            <CourseCoverField disabled={loading} uploading={uploading} onUploadingChange={setUploading} />
+          </Form.Item>
+        )}
+        <Form.Item
+          name="title"
+          label="课程标题"
+          rules={[{ required: true, message: '请输入课程标题' }]}
+        >
+          <Input placeholder="课程标题" />
         </Form.Item>
-        <div style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
-          <QiniuUploader
-            maxSize={5}
-            accept="image/*"
-            onSuccess={(response) => {
-              setCoverUrl(response.url);
-              form.setFieldValue('coverImageUrl', response.url);
-            }}
-            onError={(error) => {
-              form.setFields([{ name: 'coverImageUrl', errors: [error.message] }]);
-            }}
-          >
-            <div
-              style={{
-                width: 120,
-                height: 90,
-                borderRadius: 8,
-                overflow: 'hidden',
-                border: '1px dashed #d9d9d9',
-                cursor: 'pointer',
-                position: 'relative',
-                background: '#fafafa',
-                flexShrink: 0,
-              }}
-            >
-              {coverUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={coverUrl}
-                  alt="课程封面"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#999',
-                    fontSize: 12,
-                    gap: 4,
-                  }}
-                >
-                  <PictureOutlined style={{ fontSize: 20 }} />
-                  <span>上传封面</span>
-                </div>
-              )}
-            </div>
-          </QiniuUploader>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <Form.Item
-              name="title"
-              label="课程标题"
-              rules={[{ required: true, message: '请输入课程标题' }]}
-              style={{ marginBottom: 12 }}
-            >
-              <Input placeholder="课程标题" />
-            </Form.Item>
-            <Form.Item name="description" label="课程描述" style={{ marginBottom: 0 }}>
-              <Input.TextArea rows={2} placeholder="可选，简短介绍" />
-            </Form.Item>
-          </div>
-        </div>
-
-        {coverUrl ? (
-          <div style={{ marginBottom: 12 }}>
-            <Button
-              type="link"
-              size="small"
-              danger
-              style={{ padding: 0, height: 'auto' }}
-              onClick={() => {
-                setCoverUrl(undefined);
-                form.setFieldValue('coverImageUrl', '');
-              }}
-            >
-              移除封面
-            </Button>
-          </div>
-        ) : null}
-
+        <Form.Item name="description" label="课程描述">
+          <Input.TextArea rows={2} placeholder="可选，简短介绍" />
+        </Form.Item>
         <CourseTopicFields />
         <Divider style={{ margin: '12px 0' }} />
 
