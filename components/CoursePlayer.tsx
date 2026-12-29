@@ -1040,6 +1040,7 @@ export default function CoursePlayer({
                     key={currentLesson.id}
                     data-lesson={currentLesson.id}
                     ref={videoRef}
+                    crossOrigin="anonymous"
                     className="h-full w-full bg-black object-contain"
                     aria-label={currentLesson.title}
                     controls={canShowPlayer && currentLesson.hasVideo}

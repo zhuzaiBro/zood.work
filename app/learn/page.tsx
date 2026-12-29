@@ -28,7 +28,7 @@ export default async function LearnPage(props: PageProps) {
   return (
     <>
       <link rel="preconnect" href={VIDEO_API_BASE_URL} crossOrigin="anonymous" />
-      <link rel="preconnect" href="https://workspace.zood.work" />
+      <link rel="preconnect" href="https://workspace.zood.work" crossOrigin="anonymous" />
       <CoursePlayer key={courseId} courseId={courseId} />
     </>
   )
