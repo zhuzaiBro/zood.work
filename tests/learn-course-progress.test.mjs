@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readBookmark, resumePosition } from '../lib/learn/courseProgress.ts'
+import { firstBufferedFrame, readBookmark, resumePosition } from '../lib/learn/courseProgress.ts'
 
 const bookmark = id => ({ lesson_id: String(id), current_seconds: 10 + id })
+
+test('an integer bookmark just before a segment uses its first decodable frame', () => {
+  const ranges = (...items) => ({ length: items.length, start: i => items[i][0], end: i => items[i][1] })
+  assert.equal(firstBufferedFrame(6, ranges([6.044999, 12.03])), 6.044999)
+  assert.equal(firstBufferedFrame(180, ranges([0, 6], [180.045, 186.04])), 180.045)
+  assert.equal(firstBufferedFrame(0, ranges([0.045, 6])), 0)
+  assert.equal(firstBufferedFrame(33, ranges([30.045, 36])), 33)
+  assert.equal(firstBufferedFrame(6, ranges([12, 18])), 6)
+  assert.equal(firstBufferedFrame(6, ranges()), 6)
+})
 
 test('a single course history covers switching across 120 lessons, including unwatched lessons', async () => {
   const rows = [bookmark(15), bookmark(82), bookmark(114)]

@@ -17,7 +17,7 @@ import {
 import styles from "@/app/learn/player.module.css";
 import dynamic from "next/dynamic";
 import { browserSession } from "@/lib/auth/session";
-import { readBookmark, resumePosition, type CourseProgress } from "@/lib/learn/courseProgress";
+import { firstBufferedFrame, readBookmark, resumePosition, type CourseProgress } from "@/lib/learn/courseProgress";
 import { platformRequest } from "@/lib/platform/client";
 import type { NoteDraft } from "@/lib/learn/courseNotes";
 import {
@@ -377,7 +377,9 @@ export default function CoursePlayer({
     if (video.readyState < 1 || !Number.isFinite(video.duration)) return;
     const seconds = resumePosition(pendingResumeTimeRef.current, video.duration);
     pendingResumeTimeRef.current = 0;
-    if (seconds && Math.abs(video.currentTime - seconds) > 0.5) video.currentTime = seconds;
+    if (seconds && Math.abs(video.currentTime - seconds) > 0.5) {
+      video.currentTime = firstBufferedFrame(seconds, video.buffered);
+    }
   };
 
   const presentLesson = (lesson: Lesson, chapterList: Chapter[], seconds: number) => {
@@ -751,7 +753,13 @@ export default function CoursePlayer({
     video.addEventListener("seeking", () => {
       lessonSelectionRef.current++;
     }, { signal });
-    video.addEventListener("loadedmetadata", () => applyResumeTime(video), { signal });
+    let hlsStart = 0;
+    video.addEventListener("loadedmetadata", () => {
+      // HLS.js seeks when its fragment is buffered. An earlier seek from
+      // loadedmetadata would suppress its timestamp adjustment.
+      if (hlsStart && pendingResumeTimeRef.current === hlsStart) pendingResumeTimeRef.current = 0;
+      else applyResumeTime(video);
+    }, { signal });
     video.addEventListener("loadeddata", () => setPlayerStatus(""), { signal });
     window.addEventListener("pagehide", () => save(true), { signal });
 
@@ -796,16 +804,23 @@ export default function CoursePlayer({
       }
 
       const Hls = module.default;
+      hlsStart = pendingResumeTimeRef.current;
       hls = new Hls({
         enableWorker: true,
         lowLatencyMode: false,
-        startPosition: pendingResumeTimeRef.current || -1,
+        startPosition: hlsStart || -1,
         // Load just enough to show the selected frame until playback begins.
         maxBufferLength: 1,
         maxMaxBufferLength: 1,
       });
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         if (!signal.aborted) setIsVideoReady(true);
+      });
+      hls.on(Hls.Events.FRAG_BUFFERED, () => {
+        // Also cover a cloud bookmark arriving after the manifest was loaded.
+        if (signal.aborted || started || video.readyState >= 2) return;
+        const frame = firstBufferedFrame(video.currentTime, video.buffered);
+        if (frame > video.currentTime) video.currentTime = frame;
       });
       let recovered = false;
       hls.on(Hls.Events.ERROR, (_event, data) => {

@@ -30,3 +30,15 @@ export function resumePosition(seconds: number, duration?: number) {
   if (!Number.isFinite(seconds) || seconds <= 5 || (duration && seconds >= duration - 5)) return 0;
   return seconds;
 }
+
+// Bookmarks use whole seconds. An fMP4 fragment for 6s may start at
+// 6.045s, leaving a paused player on a frame that can never be decoded.
+export function firstBufferedFrame(seconds: number, buffered: TimeRanges) {
+  if (seconds <= 0) return seconds;
+  for (let i = 0; i < buffered.length; i++) {
+    if (seconds >= buffered.end(i)) continue;
+    const start = buffered.start(i);
+    return start > seconds && start - seconds <= 0.25 ? start : seconds;
+  }
+  return seconds;
+}
