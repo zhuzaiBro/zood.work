@@ -39,11 +39,39 @@ const CodeBlock = dynamic(() => import("@/components/CodeBlock"));
 const CourseNotes = dynamic(() => import("@/components/CourseNotes"), {
   loading: () => <div role="status" className="p-4 text-sm text-slate-500">正在加载笔记和讨论…</div>,
 });
-const videoLoadingLabel = "正在加载视频…";
 const LessonMarkdown = dynamic(() => import("@/components/LessonMarkdown"));
 const LessonDocumentViewer = dynamic(() => import("@/components/LessonDocumentViewer"), {
   loading: () => <div role="status" className="p-5 text-sm text-slate-500">正在加载讲义…</div>,
 });
+
+type PlaybackStatus = "loading" | "buffering" | "ready" | { error: string };
+
+function VideoFeedback({ status, reload }: {
+  status: Exclude<PlaybackStatus, "ready">;
+  reload: () => void;
+}) {
+  const [slow, setSlow] = useState(false);
+  const error = typeof status === "object" ? status.error : null;
+  useEffect(() => {
+    if (error) return;
+    const timer = window.setTimeout(() => setSlow(true), 6000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
+
+  return (
+    <div className={styles.feedback} data-phase={typeof status === "object" ? "error" : status} role="status">
+      {!error && <span className={styles.spinner} aria-hidden />}
+      <div className={styles.message}>
+        {error || (slow ? "加载时间较长，可继续等待" : status === "loading" ? "正在加载视频" : "正在缓冲")}
+        {(slow || error) && (
+          <button type="button" onClick={reload} className="pointer-events-auto px-3 py-2 font-semibold text-white underline underline-offset-4">
+            重新加载
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 interface Lesson {
   id: string;
@@ -196,8 +224,8 @@ export default function CoursePlayer({
   const [isMiniPlayer, setIsMiniPlayer] = useState(false);
   const [miniPlayerDismissed, setMiniPlayerDismissed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playerStatus, setPlayerStatus] = useState("");
-  const [isVideoReady, setIsVideoReady] = useState(false);
+  const [playerStatus, setPlayerStatus] = useState<PlaybackStatus>("loading");
+  const [canStartVideo, setCanStartVideo] = useState(false);
   const [retry, setRetry] = useState(0);
   const appliedCourseLoadRef = useRef<CourseLoadState | null>(null);
   const courseRequestRef = useRef<{
@@ -384,10 +412,11 @@ export default function CoursePlayer({
   const presentLesson = (lesson: Lesson, chapterList: Chapter[], seconds: number) => {
     pendingResumeTimeRef.current = resumePosition(seconds, lesson.durationSeconds);
     setCurrentLesson(lesson);
+    setRetry(0);
     expandChapterForLesson(chapterList, lesson.id);
     setIsPlaying(false);
-    setIsVideoReady(false);
-    setPlayerStatus("");
+    setCanStartVideo(false);
+    setPlayerStatus("loading");
   };
 
   // The directory and video respond immediately. A late bookmark can never
@@ -697,6 +726,30 @@ export default function CoursePlayer({
     const { signal } = controller;
     let hls: import("hls.js").default | undefined;
     let started = false;
+    let failed = false;
+    let bufferTimer: number | undefined;
+    const fail = (error: string) => {
+      failed = true;
+      window.clearTimeout(bufferTimer);
+      setCanStartVideo(false);
+      setPlayerStatus({ error });
+    };
+    const ready = () => {
+      window.clearTimeout(bufferTimer);
+      if (!failed) setPlayerStatus("ready");
+    };
+    const waiting = () => {
+      window.clearTimeout(bufferTimer);
+      bufferTimer = window.setTimeout(() => {
+        if (!failed && !video.paused && video.readyState < 3) {
+          setPlayerStatus((prev) => prev === "ready" ? "buffering" : prev);
+        }
+      }, 250);
+    };
+    video.addEventListener("waiting", waiting, { signal });
+    video.addEventListener("playing", ready, { signal });
+    video.addEventListener("canplay", ready, { signal });
+    video.addEventListener("loadeddata", ready, { signal });
     let lastTick = 0;
     let watched = 0;
     let lastSaved = 0;
@@ -741,6 +794,7 @@ export default function CoursePlayer({
     const onPause = () => {
       lastTick = 0;
       setIsPlaying(false);
+      ready();
       save(true);
     };
     video.addEventListener("pause", onPause, { signal });
@@ -755,7 +809,6 @@ export default function CoursePlayer({
       if (hlsStart && pendingResumeTimeRef.current === hlsStart) pendingResumeTimeRef.current = 0;
       else applyResumeTime(video);
     }, { signal });
-    video.addEventListener("loadeddata", () => setPlayerStatus(""), { signal });
     window.addEventListener("pagehide", () => save(true), { signal });
 
     const getPlayUrl = async () => {
@@ -776,8 +829,9 @@ export default function CoursePlayer({
     };
 
     const load = async () => {
-      setIsVideoReady(false);
-      setPlayerStatus(videoLoadingLabel);
+      setIsPlaying(false);
+      setCanStartVideo(false);
+      setPlayerStatus("loading");
       // Chromium's native HLS may fetch init + segment 0 twice, even when
       // resuming much later. Prefer MSE there and native HLS on Apple devices.
       const native = video.canPlayType("application/vnd.apple.mpegurl");
@@ -789,12 +843,13 @@ export default function CoursePlayer({
       if (signal.aborted || !playUrl) return;
       if (!module?.default.isSupported()) {
         if (!native) throw new Error("当前浏览器不支持 HLS 播放");
-        video.addEventListener("error", () => {
-          setIsVideoReady(false);
-          setPlayerStatus("视频加载失败，请重试");
+        video.addEventListener("error", () => fail("视频加载失败"), { signal });
+        // Some mobile browsers wait for a gesture before fetching the first frame.
+        video.addEventListener("loadedmetadata", () => {
+          if (video.paused) ready();
         }, { signal });
         video.src = playUrl;
-        setIsVideoReady(true);
+        setCanStartVideo(true);
         return;
       }
 
@@ -809,7 +864,7 @@ export default function CoursePlayer({
         maxMaxBufferLength: 1,
       });
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        if (!signal.aborted) setIsVideoReady(true);
+        if (!signal.aborted) setCanStartVideo(true);
       });
       hls.on(Hls.Events.FRAG_BUFFERED, () => {
         // Also cover a cloud bookmark arriving after the manifest was loaded.
@@ -825,20 +880,24 @@ export default function CoursePlayer({
           hls?.recoverMediaError();
           return;
         }
-        setIsVideoReady(false);
-        setPlayerStatus("视频加载失败，请重试");
+        fail("视频加载失败");
       });
-      hls.loadSource(playUrl);
+      // The smaller opening is optional. Native playback, resumes and
+      // manual retries use the unchanged source playlist.
+      const source = new URL(playUrl, window.location.href);
+      if (!hlsStart && !retry) source.searchParams.set("startup", "1");
+      hls.loadSource(source.href);
       hls.attachMedia(video);
     };
 
     void load().catch((error) => {
       if (!signal.aborted) {
-        setPlayerStatus(error instanceof TypeError ? "网络异常，视频加载失败" : error.message || "视频加载失败");
+        fail(error instanceof TypeError ? "网络异常，视频加载失败" : error.message || "视频加载失败");
       }
     });
     return () => {
       controller.abort();
+      window.clearTimeout(bufferTimer);
       save(true);
       hls?.destroy();
       video.pause();
@@ -852,13 +911,13 @@ export default function CoursePlayer({
 
   const handleStartPlayback = async () => {
     const video = videoRef.current;
-    if (!video || !currentLesson?.hasVideo || !isVideoReady) return;
+    if (!video || !currentLesson?.hasVideo || !canStartVideo) return;
 
-    setPlayerStatus("");
     try {
       await video.play();
-    } catch {
-      if (videoRef.current === video) setPlayerStatus("播放失败，请再点一次");
+    } catch (error) {
+      if (videoRef.current !== video || (error instanceof DOMException && error.name === "AbortError")) return;
+      setPlayerStatus({ error: "无法开始播放，请重试" });
     }
   };
 
@@ -877,7 +936,7 @@ export default function CoursePlayer({
     access !== "purchase";
 
   const showFloatingPlayer = canShowPlayer && isMiniPlayer && !miniPlayerDismissed;
-  const showMiniPlayer = showFloatingPlayer && currentLesson?.hasVideo && isVideoReady;
+  const showMiniPlayer = showFloatingPlayer && currentLesson?.hasVideo && canStartVideo;
   const showFloatingLessonShortcut = showFloatingPlayer && !currentLesson?.hasVideo;
 
   useEffect(() => {
@@ -1061,26 +1120,27 @@ export default function CoursePlayer({
                     crossOrigin="anonymous"
                     className="h-full w-full bg-black object-contain"
                     aria-label={currentLesson.title}
-                    controls={canShowPlayer && currentLesson.hasVideo}
+                    controls={canShowPlayer && canStartVideo && playerStatus !== "loading"}
                     playsInline
                     preload="metadata"
                   />
-                  {playerStatus && canShowPlayer && (
-                    <div role="status" className="absolute left-3 top-3 rounded-md bg-black/70 px-3 py-1.5 text-xs text-white">
-                      {playerStatus}
-                      {!isVideoReady && playerStatus !== videoLoadingLabel && (
-                        <button type="button" className="ml-3 font-medium underline" onClick={() => {
-                          pendingResumeTimeRef.current ||= videoRef.current?.currentTime || 0;
-                          setRetry((n) => n + 1);
-                        }}>重新加载</button>
-                      )}
-                    </div>
+                  {(access === "preview" || access === "play") && playerStatus !== "ready" && (
+                    <VideoFeedback
+                      key={`${currentLesson.id}:${retry}`}
+                      status={playerStatus}
+                      reload={() => {
+                        pendingResumeTimeRef.current ||= videoRef.current?.currentTime || 0;
+                        setPlayerStatus("loading");
+                        setCanStartVideo(false);
+                        setRetry((n) => n + 1);
+                      }}
+                    />
                   )}
-                  {canShowPlayer && currentLesson.hasVideo && isVideoReady && !isPlaying && (
+                  {canShowPlayer && currentLesson.hasVideo && canStartVideo && typeof playerStatus !== "object" && !isPlaying && (
                     <button
                       type="button"
                       onClick={handleStartPlayback}
-                      className="absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-brand-600 shadow-lg transition hover:scale-105 hover:bg-white focus-visible:outline-brand-400 sm:size-14"
+                      className={`absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition hover:scale-105 focus-visible:outline-brand-400 sm:size-14 ${playerStatus === "ready" ? "bg-white/95 text-brand-600 shadow-lg hover:bg-white" : "text-white hover:bg-white/10"}`}
                       aria-label="播放当前视频"
                     >
                       <svg className="ml-1 size-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden>

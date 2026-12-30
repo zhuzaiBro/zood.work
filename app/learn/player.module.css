@@ -133,3 +133,57 @@
     padding-block: 0.5rem;
   }
 }
+
+.feedback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: #fff;
+  background: radial-gradient(ellipse at center, #241214, #100d0e 56%, #090909);
+}
+
+.feedback[data-phase="buffering"] {
+  background: transparent;
+}
+
+.spinner {
+  width: clamp(3.5rem, 8vw, 4.25rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid rgb(255 255 255 / 16%);
+  border-top-color: #ff4545;
+  border-right-color: #ff4545;
+  background: rgb(0 0 0 / 36%);
+  animation: spin 0.9s linear infinite;
+}
+
+.message {
+  position: absolute;
+  top: calc(50% + clamp(2.25rem, 5vw, 2.875rem));
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding-inline: 0.75rem;
+  color: #ece8e8;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+.feedback[data-phase="buffering"] .message {
+  background: rgb(0 0 0 / 72%);
+  border-radius: 0.5rem;
+}
+
+.feedback[data-phase="error"] .message {
+  position: static;
+}
+
+@keyframes spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
