@@ -18,6 +18,7 @@ import styles from "@/app/learn/player.module.css";
 import dynamic from "next/dynamic";
 import { browserSession } from "@/lib/auth/session";
 import { firstBufferedFrame, readBookmark, resumePosition, type CourseProgress } from "@/lib/learn/courseProgress";
+import { playbackWatchdog, preferNativeHls } from "@/lib/learn/playback";
 import { platformRequest } from "@/lib/platform/client";
 import type { NoteDraft } from "@/lib/learn/courseNotes";
 import {
@@ -226,7 +227,8 @@ export default function CoursePlayer({
   const [isPlaying, setIsPlaying] = useState(false);
   const [playerStatus, setPlayerStatus] = useState<PlaybackStatus>("loading");
   const [canStartVideo, setCanStartVideo] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const [attempt, setAttempt] = useState({ number: 0, play: false });
+  const startPlayback = useRef<(() => void) | null>(null);
   const appliedCourseLoadRef = useRef<CourseLoadState | null>(null);
   const courseRequestRef = useRef<{
     key: string;
@@ -237,7 +239,6 @@ export default function CoursePlayer({
   const [owner, setOwner] = useState("");
   const localPositions = useRef(new Map<string, LocalLessonProgress>());
   const pendingResumeTimeRef = useRef(0);
-  const previewOpenedAt = useRef(0);
   const lessonSelectionRef = useRef(0);
 
   const tabs = [
@@ -413,7 +414,7 @@ export default function CoursePlayer({
   const presentLesson = (lesson: Lesson, chapterList: Chapter[], seconds: number) => {
     pendingResumeTimeRef.current = resumePosition(seconds, lesson.durationSeconds);
     setCurrentLesson(lesson);
-    setRetry(0);
+    setAttempt({ number: 0, play: false });
     expandChapterForLesson(chapterList, lesson.id);
     setIsPlaying(false);
     setCanStartVideo(false);
@@ -727,23 +728,57 @@ export default function CoursePlayer({
     const { signal } = controller;
     let hls: import("hls.js").default | undefined;
     let started = false;
-    let wantsPlayback = false;
-    let failed = false;
+    const fallback = attempt.number > 0;
+    let wantsPlayback = attempt.play;
     let bufferTimer: number | undefined;
-    const fail = (error: string) => {
-      failed = true;
+    let previewOpenedAt = 0;
+    let nativeAttached = false;
+    const fail = (error: string, recoverable = true) => {
+      if (signal.aborted) return;
+      controller.abort();
       window.clearTimeout(bufferTimer);
       setCanStartVideo(false);
-      setPlayerStatus({ error });
+      setIsPlaying(false);
+      if (recoverable && !fallback) {
+        // A new element keeps late error/pause events from the old source
+        // out of this attempt. Paid lessons request a fresh scoped URL.
+        pendingResumeTimeRef.current ||= video.currentTime;
+        setPlayerStatus("loading");
+        setAttempt({ number: 1, play: wantsPlayback });
+      } else {
+        video.pause();
+        hls?.stopLoad();
+        setPlayerStatus({ error });
+      }
     };
+    const watchdog = playbackWatchdog(
+      signal,
+      fallback,
+      () => hls?.inFlightFragments.main.frag?.stats.loaded ?? 0,
+      () => {
+        // A WebView can defer media loading until a real user gesture.
+        if (nativeAttached && video.paused && !wantsPlayback && video.networkState === 1) ready();
+        else fail("视频加载超时");
+      },
+    );
     const ready = () => {
+      watchdog.stop();
       window.clearTimeout(bufferTimer);
-      if (!failed) setPlayerStatus("ready");
+      setPlayerStatus("ready");
     };
+    const watch = () => {
+      if (!document.hidden) watchdog.start();
+    };
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) watchdog.stop();
+      else if (video.readyState < 2 || (!video.paused && video.readyState < 3)) watch();
+    }, { signal });
     const waiting = () => {
+      if (video.paused) return;
+      watch();
       window.clearTimeout(bufferTimer);
       bufferTimer = window.setTimeout(() => {
-        if (!failed && !video.paused && video.readyState < 3) {
+        if (!video.paused && video.readyState < 3) {
           setPlayerStatus((prev) => prev === "ready" ? "buffering" : prev);
         }
       }, 250);
@@ -786,7 +821,8 @@ export default function CoursePlayer({
       lessonSelectionRef.current++;
       started = true;
       wantsPlayback = true;
-      if (video.readyState < 2 && !failed) setPlayerStatus("loading");
+      watch();
+      if (video.readyState < 2) setPlayerStatus("loading");
       if (hls) {
         hls.config.maxBufferLength = 16;
         hls.config.maxMaxBufferLength = 30;
@@ -796,13 +832,15 @@ export default function CoursePlayer({
     }, { signal });
     video.addEventListener("timeupdate", () => {
       if (video.paused || video.ended) return;
+      if (!video.seeking && video.readyState >= 3 && video.currentTime > 0) watchdog.stop();
       const now = Date.now();
       if (lastTick) watched += Math.min(5, Math.max(0, (now - lastTick) / 1000));
       lastTick = now;
       save();
     }, { signal });
     const onPause = () => {
-      if (!video.error) wantsPlayback = false;
+      if (video.error) return;
+      wantsPlayback = false;
       lastTick = 0;
       setIsPlaying(false);
       ready();
@@ -828,64 +866,81 @@ export default function CoursePlayer({
 
       const session = await browserSession();
       if (signal.aborted) return;
-      if (!session || session.user.id !== owner) throw new Error("请先登录后观看视频");
+      if (!session || session.user.id !== owner) return fail("请先登录后观看视频", false);
       const response = await fetch(`${base}/play`, {
         headers: { Accept: "application/json", Authorization: `Bearer ${session.access_token}` },
         cache: "no-store",
         signal,
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok || !body.playUrl) throw new Error(body.message || "获取播放地址失败");
+      if (!response.ok || !body.playUrl) {
+        return fail(body.message || "获取播放地址失败", response.status >= 500 || response.status === 408);
+      }
       return body.playUrl as string;
     };
 
+    const play = () => {
+      if (signal.aborted) return;
+      // Refresh an expired direct preview URL within the user's gesture.
+      if (previewOpenedAt && !video.currentTime && Date.now() - previewOpenedAt > 90_000) {
+        previewOpenedAt = Date.now();
+        video.load();
+      }
+      wantsPlayback = true;
+      watch();
+      if (video.readyState < 2) setPlayerStatus("loading");
+      void video.play().catch((error) => {
+        if (signal.aborted || error.name === "AbortError") return;
+        if (error.name === "NotAllowedError") {
+          wantsPlayback = false;
+          setIsPlaying(false);
+          ready();
+        } else {
+          fail("无法开始播放，请重试");
+        }
+      });
+    };
+    startPlayback.current = play;
+    const attached = () => {
+      if (signal.aborted) return;
+      // Give the first fragment its own window after authorization / manifest loading.
+      watchdog.stop();
+      watch();
+      setCanStartVideo(true);
+      if (attempt.play) play();
+    };
     const load = async () => {
       setIsPlaying(false);
       setCanStartVideo(false);
       setPlayerStatus("loading");
-      // Chromium's native HLS may fetch init + segment 0 twice, even when
-      // resuming much later. Prefer MSE there and native HLS on Apple devices.
-      const native = video.canPlayType("application/vnd.apple.mpegurl");
-      const useNative = native && (!window.MediaSource || navigator.vendor?.startsWith("Apple"));
+      watch();
+      const native = Boolean(video.canPlayType("application/vnd.apple.mpegurl"));
+      const useNative = preferNativeHls(
+        native,
+        Boolean(window.MediaSource || "ManagedMediaSource" in window),
+        navigator.vendor?.startsWith("Apple") && !navigator.maxTouchPoints && !/Mobile/.test(navigator.userAgent),
+        fallback,
+      );
       const [playUrl, module] = await Promise.all([
         getPlayUrl(),
         useNative ? null : import("hls.js").catch(() => null),
       ]);
       if (signal.aborted || !playUrl) return;
       const source = new URL(playUrl, window.location.href);
-      const useOpening = !pendingResumeTimeRef.current && !retry;
-      previewOpenedAt.current = 0;
+      const useOpening = !pendingResumeTimeRef.current && !fallback;
       if (!module?.default.isSupported()) {
-        if (!native) throw new Error("当前浏览器不支持 HLS 播放");
+        if (!native) return fail("当前浏览器不支持 HLS 播放", false);
         if (useOpening) {
           source.searchParams.set("startup", "native");
-          if (access === "preview") previewOpenedAt.current = Date.now();
+          if (access === "preview") previewOpenedAt = Date.now();
         }
-        // A WebView may reject the alternate init file or hold a trial open
-        // past its signed first fragment. Retry the original playlist once.
-        let canFallback = useOpening;
-        video.addEventListener("error", () => {
-          if (!canFallback) return fail("视频加载失败");
-          canFallback = false;
-          previewOpenedAt.current = 0;
-          pendingResumeTimeRef.current ||= video.currentTime;
-          setPlayerStatus("loading");
-          video.src = playUrl;
-          if (wantsPlayback) {
-            void video.play().catch((error) => {
-              if (signal.aborted || error.name === "AbortError") return;
-              if (error.name === "NotAllowedError") setIsPlaying(false);
-              else fail("视频加载失败");
-            });
-          }
-        }, { signal });
-        // Safari can deliberately suspend preloading until a tap. Metadata
-        // alone does not mean the first frame has arrived.
+        nativeAttached = true;
+        video.addEventListener("error", () => fail("视频加载失败"), { signal });
         video.addEventListener("suspend", () => {
-          if (video.paused && video.readyState === 1 && video.networkState === 1) ready();
+          if (video.paused && !wantsPlayback && video.readyState === 1 && video.networkState === 1) ready();
         }, { signal });
         video.src = source.href;
-        setCanStartVideo(true);
+        attached();
         return;
       }
 
@@ -899,9 +954,7 @@ export default function CoursePlayer({
         maxBufferLength: 1,
         maxMaxBufferLength: 1,
       });
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        if (!signal.aborted) setCanStartVideo(true);
-      });
+      hls.once(Hls.Events.MANIFEST_PARSED, attached);
       hls.on(Hls.Events.FRAG_BUFFERED, () => {
         // Also cover a cloud bookmark arriving after the manifest was loaded.
         if (signal.aborted || started || video.readyState >= 2) return;
@@ -910,8 +963,13 @@ export default function CoursePlayer({
       });
       let recovered = false;
       hls.on(Hls.Events.ERROR, (_event, data) => {
-        if (signal.aborted || !data.fatal) return;
-        if (!recovered && data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+        if (signal.aborted) return;
+        // Repeating a missing intro or an expired ticket cannot repair it.
+        if (!fallback && [401, 403, 404, 410].includes(data.response?.code ?? 0)) {
+          return fail("视频加载失败");
+        }
+        if (!data.fatal) return;
+        if (fallback && !recovered && data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           recovered = true;
           hls?.recoverMediaError();
           return;
@@ -930,6 +988,7 @@ export default function CoursePlayer({
     });
     return () => {
       controller.abort();
+      startPlayback.current = null;
       window.clearTimeout(bufferTimer);
       save(true);
       hls?.destroy();
@@ -940,27 +999,7 @@ export default function CoursePlayer({
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentLesson?.id, currentLesson?.videoId, access, owner, retry]);
-
-  const handleStartPlayback = async () => {
-    const video = videoRef.current;
-    if (!video || !currentLesson?.hasVideo || !canStartVideo) return;
-
-    // Refresh a stale trial playlist inside the tap, before Safari requests
-    // its first fragment. Never reset a paused lesson that already started.
-    if (previewOpenedAt.current && !video.currentTime && Date.now() - previewOpenedAt.current > 90_000) {
-      previewOpenedAt.current = Date.now();
-      video.load();
-    }
-    const source = video.src;
-    if (video.readyState < 2) setPlayerStatus("loading");
-    try {
-      await video.play();
-    } catch (error) {
-      if (videoRef.current !== video || video.src !== source || video.error || (error instanceof DOMException && error.name === "AbortError")) return;
-      setPlayerStatus({ error: "无法开始播放，请重试" });
-    }
-  };
+  }, [currentLesson?.id, currentLesson?.videoId, access, owner, attempt]);
 
   useEffect(() => {
     if (learningWorkspaceTabs.length === 0) return;
@@ -1155,7 +1194,7 @@ export default function CoursePlayer({
                     </div>
                   )}
                   <video
-                    key={currentLesson.id}
+                    key={`${currentLesson.id}:${attempt.number}`}
                     data-lesson={currentLesson.id}
                     ref={videoRef}
                     crossOrigin="anonymous"
@@ -1167,20 +1206,20 @@ export default function CoursePlayer({
                   />
                   {(access === "preview" || access === "play") && playerStatus !== "ready" && (
                     <VideoFeedback
-                      key={`${currentLesson.id}:${retry}`}
+                      key={`feedback:${currentLesson.id}:${attempt.number}`}
                       status={playerStatus}
                       reload={() => {
                         pendingResumeTimeRef.current ||= videoRef.current?.currentTime || 0;
                         setPlayerStatus("loading");
                         setCanStartVideo(false);
-                        setRetry((n) => n + 1);
+                        setAttempt({ number: attempt.number + 1, play: isPlaying });
                       }}
                     />
                   )}
                   {canShowPlayer && currentLesson.hasVideo && canStartVideo && typeof playerStatus !== "object" && !isPlaying && (
                     <button
                       type="button"
-                      onClick={handleStartPlayback}
+                      onClick={() => startPlayback.current?.()}
                       className={`absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition hover:scale-105 focus-visible:outline-brand-400 sm:size-14 ${playerStatus === "ready" ? "bg-white/95 text-brand-600 shadow-lg hover:bg-white" : "text-white hover:bg-white/10"}`}
                       aria-label="播放当前视频"
                     >
