@@ -237,6 +237,7 @@ export default function CoursePlayer({
   const [owner, setOwner] = useState("");
   const localPositions = useRef(new Map<string, LocalLessonProgress>());
   const pendingResumeTimeRef = useRef(0);
+  const previewOpenedAt = useRef(0);
   const lessonSelectionRef = useRef(0);
 
   const tabs = [
@@ -726,6 +727,7 @@ export default function CoursePlayer({
     const { signal } = controller;
     let hls: import("hls.js").default | undefined;
     let started = false;
+    let wantsPlayback = false;
     let failed = false;
     let bufferTimer: number | undefined;
     const fail = (error: string) => {
@@ -783,6 +785,7 @@ export default function CoursePlayer({
     video.addEventListener("play", () => {
       lessonSelectionRef.current++;
       started = true;
+      wantsPlayback = true;
       if (video.readyState < 2 && !failed) setPlayerStatus("loading");
       if (hls) {
         hls.config.maxBufferLength = 16;
@@ -799,6 +802,7 @@ export default function CoursePlayer({
       save();
     }, { signal });
     const onPause = () => {
+      if (!video.error) wantsPlayback = false;
       lastTick = 0;
       setIsPlaying(false);
       ready();
@@ -848,15 +852,39 @@ export default function CoursePlayer({
         useNative ? null : import("hls.js").catch(() => null),
       ]);
       if (signal.aborted || !playUrl) return;
+      const source = new URL(playUrl, window.location.href);
+      const useOpening = !pendingResumeTimeRef.current && !retry;
+      previewOpenedAt.current = 0;
       if (!module?.default.isSupported()) {
         if (!native) throw new Error("当前浏览器不支持 HLS 播放");
-        video.addEventListener("error", () => fail("视频加载失败"), { signal });
+        if (useOpening) {
+          source.searchParams.set("startup", "native");
+          if (access === "preview") previewOpenedAt.current = Date.now();
+        }
+        // A WebView may reject the alternate init file or hold a trial open
+        // past its signed first fragment. Retry the original playlist once.
+        let canFallback = useOpening;
+        video.addEventListener("error", () => {
+          if (!canFallback) return fail("视频加载失败");
+          canFallback = false;
+          previewOpenedAt.current = 0;
+          pendingResumeTimeRef.current ||= video.currentTime;
+          setPlayerStatus("loading");
+          video.src = playUrl;
+          if (wantsPlayback) {
+            void video.play().catch((error) => {
+              if (signal.aborted || error.name === "AbortError") return;
+              if (error.name === "NotAllowedError") setIsPlaying(false);
+              else fail("视频加载失败");
+            });
+          }
+        }, { signal });
         // Safari can deliberately suspend preloading until a tap. Metadata
         // alone does not mean the first frame has arrived.
         video.addEventListener("suspend", () => {
           if (video.paused && video.readyState === 1 && video.networkState === 1) ready();
         }, { signal });
-        video.src = playUrl;
+        video.src = source.href;
         setCanStartVideo(true);
         return;
       }
@@ -890,10 +918,7 @@ export default function CoursePlayer({
         }
         fail("视频加载失败");
       });
-      // The smaller opening is optional. Native playback, resumes and
-      // manual retries use the unchanged source playlist.
-      const source = new URL(playUrl, window.location.href);
-      if (!hlsStart && !retry) source.searchParams.set("startup", "1");
+      if (useOpening) source.searchParams.set("startup", "1");
       hls.loadSource(source.href);
       hls.attachMedia(video);
     };
@@ -921,12 +946,18 @@ export default function CoursePlayer({
     const video = videoRef.current;
     if (!video || !currentLesson?.hasVideo || !canStartVideo) return;
 
-    // Safari may defer both play and waiting events while opening the stream.
+    // Refresh a stale trial playlist inside the tap, before Safari requests
+    // its first fragment. Never reset a paused lesson that already started.
+    if (previewOpenedAt.current && !video.currentTime && Date.now() - previewOpenedAt.current > 90_000) {
+      previewOpenedAt.current = Date.now();
+      video.load();
+    }
+    const source = video.src;
     if (video.readyState < 2) setPlayerStatus("loading");
     try {
       await video.play();
     } catch (error) {
-      if (videoRef.current !== video || (error instanceof DOMException && error.name === "AbortError")) return;
+      if (videoRef.current !== video || video.src !== source || video.error || (error instanceof DOMException && error.name === "AbortError")) return;
       setPlayerStatus({ error: "无法开始播放，请重试" });
     }
   };
