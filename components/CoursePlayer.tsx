@@ -59,7 +59,7 @@ function VideoFeedback({ status, reload }: {
   }, [error]);
 
   return (
-    <div className={styles.feedback} data-phase={typeof status === "object" ? "error" : status} role="status">
+    <div className={styles.feedback} data-phase={typeof status === "object" ? "error" : status} role="status" aria-live="polite">
       {!error && <span className={styles.spinner} aria-hidden />}
       <div className={styles.message}>
         {error || (slow ? "加载时间较长，可继续等待" : status === "loading" ? "正在加载视频" : "正在缓冲")}
@@ -748,8 +748,14 @@ export default function CoursePlayer({
     };
     video.addEventListener("waiting", waiting, { signal });
     video.addEventListener("playing", ready, { signal });
-    video.addEventListener("canplay", ready, { signal });
-    video.addEventListener("loadeddata", ready, { signal });
+    // A paused preview is ready at its first frame. Once Play was tapped,
+    // keep the indicator up until playback actually starts.
+    const frameReady = () => {
+      if (video.paused && video.readyState >= 2) ready();
+    };
+    video.addEventListener("loadeddata", frameReady, { signal });
+    video.addEventListener("canplay", frameReady, { signal });
+    video.addEventListener("seeked", frameReady, { signal });
     let lastTick = 0;
     let watched = 0;
     let lastSaved = 0;
@@ -777,6 +783,7 @@ export default function CoursePlayer({
     video.addEventListener("play", () => {
       lessonSelectionRef.current++;
       started = true;
+      if (video.readyState < 2 && !failed) setPlayerStatus("loading");
       if (hls) {
         hls.config.maxBufferLength = 16;
         hls.config.maxMaxBufferLength = 30;
@@ -844,9 +851,10 @@ export default function CoursePlayer({
       if (!module?.default.isSupported()) {
         if (!native) throw new Error("当前浏览器不支持 HLS 播放");
         video.addEventListener("error", () => fail("视频加载失败"), { signal });
-        // Some mobile browsers wait for a gesture before fetching the first frame.
-        video.addEventListener("loadedmetadata", () => {
-          if (video.paused) ready();
+        // Safari can deliberately suspend preloading until a tap. Metadata
+        // alone does not mean the first frame has arrived.
+        video.addEventListener("suspend", () => {
+          if (video.paused && video.readyState === 1 && video.networkState === 1) ready();
         }, { signal });
         video.src = playUrl;
         setCanStartVideo(true);
@@ -913,6 +921,8 @@ export default function CoursePlayer({
     const video = videoRef.current;
     if (!video || !currentLesson?.hasVideo || !canStartVideo) return;
 
+    // Safari may defer both play and waiting events while opening the stream.
+    if (video.readyState < 2) setPlayerStatus("loading");
     try {
       await video.play();
     } catch (error) {
