@@ -50,3 +50,22 @@ test('the original stream has a longer but bounded wait', t => {
   t.mock.timers.tick(1)
   assert.equal(stalled, 1)
 })
+
+test('a parsed trial with no media request switches early, a started request gets its full budget', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let stalls = 0
+  const watch = playbackWatchdog(new AbortController().signal, false, () => 0, () => stalls++)
+  watch.start(true)
+  t.mock.timers.tick(1999)
+  assert.equal(stalls, 0)
+  t.mock.timers.tick(1)
+  assert.equal(stalls, 1)
+  watch.start(true)
+  t.mock.timers.tick(500)
+  watch.stop()
+  watch.start()
+  t.mock.timers.tick(5999)
+  assert.equal(stalls, 1)
+  t.mock.timers.tick(1)
+  assert.equal(stalls, 2)
+})

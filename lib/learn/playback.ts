@@ -17,14 +17,14 @@ export function playbackWatchdog(
     clearTimeout(timer);
     timer = undefined;
   };
-  const start = () => {
+  const start = (waitingForMedia = false) => {
     if (signal.aborted || timer !== undefined) return;
     const before = progress();
     timer = setTimeout(() => {
       timer = undefined;
       if (progress() > before) start();
       else stalled();
-    }, fallback ? 15_000 : 6_000);
+    }, fallback ? 15_000 : waitingForMedia ? 2_000 : 6_000);
   };
   signal.addEventListener("abort", stop, { once: true });
   return { start, stop };

@@ -45,6 +45,13 @@ const LessonDocumentViewer = dynamic(() => import("@/components/LessonDocumentVi
   loading: () => <div role="status" className="p-5 text-sm text-slate-500">正在加载讲义…</div>,
 });
 
+type PlaybackAttempt = {
+  number: number;
+  play: boolean;
+  directOpening?: boolean;
+  muted?: boolean;
+};
+
 type PlaybackStatus = "loading" | "buffering" | "ready" | { error: string };
 
 function VideoFeedback({ status, reload }: {
@@ -227,7 +234,7 @@ export default function CoursePlayer({
   const [isPlaying, setIsPlaying] = useState(false);
   const [playerStatus, setPlayerStatus] = useState<PlaybackStatus>("loading");
   const [canStartVideo, setCanStartVideo] = useState(false);
-  const [attempt, setAttempt] = useState({ number: 0, play: false });
+  const [attempt, setAttempt] = useState<PlaybackAttempt>({ number: 0, play: false });
   const startPlayback = useRef<(() => void) | null>(null);
   const appliedCourseLoadRef = useRef<CourseLoadState | null>(null);
   const courseRequestRef = useRef<{
@@ -733,6 +740,7 @@ export default function CoursePlayer({
     let bufferTimer: number | undefined;
     let previewOpenedAt = 0;
     let nativeAttached = false;
+    let waitingForMedia = false;
     const fail = (error: string, recoverable = true) => {
       if (signal.aborted) return;
       controller.abort();
@@ -744,7 +752,7 @@ export default function CoursePlayer({
         // out of this attempt. Paid lessons request a fresh scoped URL.
         pendingResumeTimeRef.current ||= video.currentTime;
         setPlayerStatus("loading");
-        setAttempt({ number: 1, play: wantsPlayback });
+        setAttempt({ number: 1, play: wantsPlayback, directOpening: waitingForMedia, muted: video.muted });
       } else {
         video.pause();
         hls?.stopLoad();
@@ -767,7 +775,7 @@ export default function CoursePlayer({
       setPlayerStatus("ready");
     };
     const watch = () => {
-      if (!document.hidden) watchdog.start();
+      if (!document.hidden) watchdog.start(waitingForMedia);
     };
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) watchdog.stop();
@@ -913,6 +921,7 @@ export default function CoursePlayer({
       setIsPlaying(false);
       setCanStartVideo(false);
       setPlayerStatus("loading");
+      if (attempt.muted) video.muted = true;
       watch();
       const native = Boolean(video.canPlayType("application/vnd.apple.mpegurl"));
       const useNative = preferNativeHls(
@@ -927,7 +936,8 @@ export default function CoursePlayer({
       ]);
       if (signal.aborted || !playUrl) return;
       const source = new URL(playUrl, window.location.href);
-      const useOpening = !pendingResumeTimeRef.current && !fallback;
+      const useOpening = !pendingResumeTimeRef.current &&
+        (!fallback || (attempt.directOpening && access === "preview"));
       if (!module?.default.isSupported()) {
         if (!native) return fail("当前浏览器不支持 HLS 播放", false);
         if (useOpening) {
@@ -954,7 +964,22 @@ export default function CoursePlayer({
         maxBufferLength: 1,
         maxMaxBufferLength: 1,
       });
-      hls.once(Hls.Events.MANIFEST_PARSED, attached);
+      // Some mobile WebViews parse the playlist but never start fetching
+      // media. Only in that gap, use the native trial's direct first URL.
+      // Once any fragment starts, keep the regular timeout and original fallback.
+      const directPreview = useOpening && access === "preview" && native && "ManagedMediaSource" in window;
+      let fragmentRequested = false;
+      hls.once(Hls.Events.FRAG_LOADING, () => {
+        fragmentRequested = true;
+        if (!waitingForMedia) return;
+        waitingForMedia = false;
+        watchdog.stop();
+        watch();
+      });
+      hls.once(Hls.Events.MANIFEST_PARSED, () => {
+        waitingForMedia = Boolean(directPreview && !fragmentRequested);
+        attached();
+      });
       hls.on(Hls.Events.FRAG_BUFFERED, () => {
         // Also cover a cloud bookmark arriving after the manifest was loaded.
         if (signal.aborted || started || video.readyState >= 2) return;
@@ -1212,7 +1237,7 @@ export default function CoursePlayer({
                         pendingResumeTimeRef.current ||= videoRef.current?.currentTime || 0;
                         setPlayerStatus("loading");
                         setCanStartVideo(false);
-                        setAttempt({ number: attempt.number + 1, play: isPlaying });
+                        setAttempt({ number: attempt.number + 1, play: isPlaying, muted: videoRef.current?.muted });
                       }}
                     />
                   )}
