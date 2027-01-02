@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { browserUser } from '@/lib/auth/session';
 import { platformBrowser } from '@/lib/platform/client';
 import CourseFormModal, { CourseFormValues } from '@/components/admin/CourseFormModal';
 import CourseCoverStorageModal from '@/components/admin/CourseCoverStorageModal';
@@ -25,49 +24,15 @@ export default function VideoManagePage() {
   const router = useRouter();
   const { message } = App.useApp();
 
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [hasPermission, setHasPermission] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [courses, setCourses] = useState<CourseRow[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [storageOpen, setStorageOpen] = useState(false);
 
-  useEffect(() => {
-    checkAuth();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const checkAuth = async () => {
-    setIsCheckingAuth(true);
-    const user = await browserUser();
-
-    if (!user) {
-      router.push('/login?redirect=/admin/videoManage');
-      return;
-    }
-
-    try {
-      const { profile } = await platformBrowser<{ profile: { is_admin?: boolean | null } | null }>(
-        '/api/platform/me/profile',
-      );
-      if (!profile?.is_admin) {
-        setHasPermission(false);
-        setIsCheckingAuth(false);
-        return;
-      }
-    } catch {
-      setHasPermission(false);
-      setIsCheckingAuth(false);
-      return;
-    }
-
-    setHasPermission(true);
-    setIsCheckingAuth(false);
-    loadCourses();
-  };
-
-  const loadCourses = async () => {
+  const loadCourses = useCallback(async () => {
+    setLoadFailed(false);
     setLoading(true);
     try {
       const { courses: rows } = await platformBrowser<{ courses: CourseRow[] | null }>(
@@ -82,12 +47,16 @@ export default function VideoManagePage() {
           sort_order: course.sort_order ?? 0,
         })),
       );
-    } catch (error) {
-      message.error(error instanceof Error ? error.message : '加载课程失败');
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    void loadCourses();
+  }, [loadCourses]);
 
   const handleCreateCourse = async (values: CourseFormValues) => {
     setCreating(true);
@@ -121,25 +90,6 @@ export default function VideoManagePage() {
     }
   };
 
-  if (isCheckingAuth) {
-    return <AdminListSkeleton />;
-  }
-
-  if (!hasPermission) {
-    return (
-      <Result
-        status="403"
-        title="无权访问"
-        subTitle="此页面仅限管理员访问。"
-        extra={
-          <Button type="primary" onClick={() => router.push('/')}>
-            返回首页
-          </Button>
-        }
-      />
-    );
-  }
-
   return (
     <Space direction="vertical" size={16} style={{ width: '100%' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
@@ -165,6 +115,8 @@ export default function VideoManagePage() {
       <Card>
         {loading && courses.length === 0 ? (
           <AdminListSkeleton rows={4} tableOnly />
+        ) : loadFailed ? (
+          <Result status="warning" title="课程列表加载失败" extra={<Button onClick={loadCourses}>重试</Button>} />
         ) : courses.length === 0 ? (
           <Empty description="暂无课程">
             <Button type="primary" onClick={() => setCreateModalOpen(true)}>

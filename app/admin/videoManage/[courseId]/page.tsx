@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
-import { browserUser } from '@/lib/auth/session';
+import { useParams } from 'next/navigation';
 import { platformBrowser } from '@/lib/platform/client';
 import LessonUploadModal from '@/components/admin/LessonUploadModal';
 import CourseSettingsModal, {
@@ -134,12 +133,10 @@ const { Title, Text, Paragraph } = Typography;
 export default function CourseDetailPage() {
   const params = useParams<{ courseId: string }>();
   const courseId = params.courseId;
-  const router = useRouter();
   const { message, modal } = App.useApp();
 
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [hasPermission, setHasPermission] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [chapters, setChapters] = useState<ChapterItem[]>([]);
   const [activeKeys, setActiveKeys] = useState<string[]>([]);
@@ -164,6 +161,7 @@ export default function CourseDetailPage() {
   const loadCourseDetail = useCallback(async () => {
     if (!courseId) return;
     setLoading(true);
+    setLoadFailed(false);
     try {
       const detail = await platformBrowser<CourseDetailResponse>(`/api/platform/courses/${courseId}`);
       const courseRow = detail.course;
@@ -207,45 +205,16 @@ export default function CourseDetailPage() {
       if (nextChapters.length > 0) {
         setActiveKeys([nextChapters[0].id]);
       }
-    } catch (error) {
-      message.error(error instanceof Error ? error.message : '加载课程详情失败');
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [courseId, message]);
+  }, [courseId]);
 
   useEffect(() => {
-    const checkAuth = async () => {
-      setIsCheckingAuth(true);
-      const user = await browserUser();
-
-      if (!user) {
-        router.push(`/login?redirect=/admin/videoManage/${courseId}`);
-        return;
-      }
-
-      try {
-        const { profile } = await platformBrowser<{ profile: { is_admin?: boolean | null } | null }>(
-          '/api/platform/me/profile',
-        );
-        if (!profile?.is_admin) {
-          setHasPermission(false);
-          setIsCheckingAuth(false);
-          return;
-        }
-      } catch {
-        setHasPermission(false);
-        setIsCheckingAuth(false);
-        return;
-      }
-
-      setHasPermission(true);
-      setIsCheckingAuth(false);
-      loadCourseDetail();
-    };
-
-    checkAuth();
-  }, [courseId, router, loadCourseDetail]);
+    void loadCourseDetail();
+  }, [loadCourseDetail]);
 
   const handleSaveSettings = async (values: CourseSettingsValues) => {
     if (!courseId) return;
@@ -385,23 +354,9 @@ export default function CourseDetailPage() {
     );
   };
 
-  if (isCheckingAuth) {
-    return <CourseLessonsLoading />;
-  }
-
-  if (!hasPermission) {
-    return (
-      <Result
-        status="403"
-        title="无权访问"
-        subTitle="此页面仅限管理员访问。"
-        extra={
-          <Button type="primary" onClick={() => router.push('/')}>
-            返回首页
-          </Button>
-        }
-      />
-    );
+  if (loading && !course) return <CourseLessonsLoading />;
+  if (loadFailed) {
+    return <Result status="warning" title="课程详情加载失败" extra={<Button onClick={loadCourseDetail}>重试</Button>} />;
   }
 
   return (

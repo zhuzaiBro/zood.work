@@ -5,11 +5,11 @@ import { authDestination, callbackCredentials, emailCallbackUrl, loginAfterCallb
 const params = s => new URLSearchParams(s)
 const verifier = [{ name: 'sb-test-auth-token-code-verifier', value: 'verifier' }]
 
-test('signup preserves the requested lesson but never puts the password or email in the callback', () => {
+test('email login preserves the requested lesson but never puts the password or email in the callback', () => {
   const next = '/learn?courseId=example&lesson=2#notes'
   const callback = new URL(emailCallbackUrl('https://www.zood.work', next))
   assert.equal(callback.pathname, '/auth/callback')
-  assert.deepEqual(Object.fromEntries(callback.searchParams), { next, flow: 'signup' })
+  assert.deepEqual(Object.fromEntries(callback.searchParams), { next, flow: 'email' })
   callback.searchParams.set('code', 'one-use')
   const login = new URL(loginAfterCallback(callback.searchParams), callback.origin)
   assert.equal(login.pathname, '/login')
@@ -36,7 +36,7 @@ test('repeat clicks, resent emails without a code and GitHub failures have disti
 })
 
 test('email hashes go to OTP verification, never into redirect URLs', () => {
-  for (const type of ['signup', 'email', 'recovery']) {
+  for (const type of ['signup', 'magiclink', 'email', 'recovery']) {
     const query = params('type=' + type + '&token_hash=secret')
     assert.deepEqual(callbackCredentials(query, []), { type, token_hash: 'secret' })
     assert.ok(!loginAfterCallback(query).includes('secret'))
@@ -49,4 +49,15 @@ test('auth redirects reject off-site paths even after path normalization', () =>
     assert.equal(authDestination(value), '/')
   }
   assert.equal(authDestination('/interview?role=crypto-bd'), '/interview?role=crypto-bd')
+})
+
+test('a login email opened outside the original browser offers a new link for the same lesson', () => {
+  const next = '/learn?courseId=sample&lessonId=first'
+  const url = new URL(emailCallbackUrl('https://www.zood.work', next))
+  url.searchParams.set('code', 'private')
+  assert.equal(callbackCredentials(url.searchParams, []), null)
+  const fallback = new URL(loginAfterCallback(url.searchParams), url.origin)
+  assert.equal(fallback.searchParams.get('redirect'), next)
+  assert.equal(fallback.searchParams.get('notice'), 'continue')
+  assert.ok(!fallback.href.includes('private'))
 })

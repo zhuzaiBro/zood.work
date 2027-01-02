@@ -131,6 +131,8 @@ export const useUserStore = create<UserStore>()(
           } catch (profileError) {
             if (!(profileError instanceof PlatformError) || profileError.status !== 404) {
               console.error('Failed to get profile:', profileError)
+              clearTimeout(timeoutId)
+              return
             }
           }
 

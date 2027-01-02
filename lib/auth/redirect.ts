@@ -14,7 +14,7 @@ export function authDestination(value: unknown): string {
 export function emailCallbackUrl(origin: string, next: string) {
   const url = new URL('/auth/callback', origin)
   url.searchParams.set('next', authDestination(next))
-  url.searchParams.set('flow', 'signup')
+  url.searchParams.set('flow', 'email')
   return url.href
 }
 
@@ -22,7 +22,7 @@ export function callbackCredentials(query: URLSearchParams, cookies: { name: str
   if (query.has('error') || query.has('error_code')) return null
   const type = query.get('type')
   const tokenHash = query.get('token_hash')
-  if (tokenHash && (type === 'signup' || type === 'email' || type === 'recovery')) {
+  if (tokenHash && (type === 'signup' || type === 'magiclink' || type === 'email' || type === 'recovery')) {
     return { type, token_hash: tokenHash } as const
   }
 

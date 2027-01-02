@@ -17,6 +17,11 @@ function listen() {
         accept: req.headers.accept || '',
         body: Buffer.concat(chunks).toString('utf8'),
       })
+      if (req.url === '/api/platform/me/center') {
+        res.writeHead(500, { 'content-type': 'application/json' })
+        res.end(JSON.stringify({ code: 'INTERNAL', error: 'database unavailable SQLSTATE 57P03' }))
+        return
+      }
       if (req.url === '/api/platform/admin/users/study') {
         res.writeHead(401, { 'content-type': 'application/json' })
         res.end(JSON.stringify({ error: '未登录', code: 'UNAUTHORIZED' }))
@@ -53,6 +58,11 @@ test('platform client sends the caller token and preserves failure status', asyn
     assert.equal(requests[1].method, 'GET')
     assert.equal(requests[1].authorization, 'Bearer user-jwt')
     assert.equal(requests[1].url, '/api/platform/admin/users/study')
+    await assert.rejects(
+      () => platformRequest('/api/platform/me/center', { token: 'user-jwt' }),
+      (error) => error instanceof PlatformError && error.status === 500 && error.code === 'INTERNAL'
+        && error.message === '服务暂时不可用，请稍后重试。',
+    )
   } finally {
     await new Promise((resolve) => server.close(resolve))
   }

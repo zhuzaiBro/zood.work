@@ -49,7 +49,10 @@ export async function platformRequest<T = any>(path: string, options: PlatformOp
   const response = await fetch(`${platformBaseUrl()}${path}`, requestInit)
   const payload = await response.json().catch(() => ({}))
   if (!response.ok) {
-    throw new PlatformError(response.status, payload.error || '请求失败', payload.code)
+    const message = response.status >= 500 && (!payload.code || payload.code === 'INTERNAL')
+      ? '服务暂时不可用，请稍后重试。'
+      : payload.error || '请求失败'
+    throw new PlatformError(response.status, message, payload.code)
   }
   return payload as T
 }

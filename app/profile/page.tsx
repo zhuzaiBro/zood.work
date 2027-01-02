@@ -6,7 +6,7 @@ import { platformBrowser, PlatformError } from '@/lib/platform/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { useProfile, useUser, useIsAuthenticated, useUserStore } from '@/store/userStore'
+import { useProfile, useUser, useIsAuthenticated, useUserStore, useAuthResolved } from '@/store/userStore'
 import QiniuUploader from '@/components/QiniuUploader'
 import MembershipConsultationModal from '@/components/MembershipConsultationModal'
 import { getEffectiveVipLevel } from '@/lib/membership'
@@ -38,6 +38,7 @@ export default function ProfilePage() {
   const user = useUser()
   const profile = useProfile()
   const isAuthenticated = useIsAuthenticated()
+  const authResolved = useAuthResolved()
   const setProfile = useUserStore((state) => state.setProfile)
   const [activeTab, setActiveTab] = useState('courses')
   const [copiedId, setCopiedId] = useState(false)
@@ -46,7 +47,8 @@ export default function ProfilePage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [dashboardData, setDashboardData] = useState<ProfileDashboardData>(emptyDashboardData)
   const [isDashboardLoading, setIsDashboardLoading] = useState(true)
-  const [dashboardError, setDashboardError] = useState('')
+  const [dashboardError, setDashboardError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [formData, setFormData] = useState({
     username: '',
     display_name: '',
@@ -56,10 +58,10 @@ export default function ProfilePage() {
 
   useEffect(() => {
     // 如果未登录，跳转到登录页
-    if (!isAuthenticated && user === null) {
-      router.push('/login')
+    if (authResolved && !isAuthenticated && user === null) {
+      router.replace('/login?redirect=/profile')
     }
-  }, [isAuthenticated, user, router])
+  }, [authResolved, isAuthenticated, user, router])
 
   useEffect(() => {
     const userId = user?.id
@@ -69,7 +71,7 @@ export default function ProfilePage() {
 
     async function loadDashboardData() {
       setIsDashboardLoading(true)
-      setDashboardError('')
+      setDashboardError(false)
 
       try {
         const data = await platformBrowser<{
@@ -98,8 +100,11 @@ export default function ProfilePage() {
         })
       } catch (error) {
         if (cancelled) return
-        const message = error instanceof PlatformError ? error.message : '数据加载失败'
-        setDashboardError(message)
+        if (error instanceof PlatformError && error.status === 401) {
+          router.replace('/login?redirect=/profile')
+          return
+        }
+        setDashboardError(true)
       } finally {
         if (!cancelled) setIsDashboardLoading(false)
       }
@@ -110,7 +115,7 @@ export default function ProfilePage() {
     return () => {
       cancelled = true
     }
-  }, [user?.id])
+  }, [user?.id, attempt, router])
 
   const displayName = profile?.display_name || profile?.username || '用户'
   const vipLevel = getEffectiveVipLevel(profile)
@@ -644,12 +649,12 @@ export default function ProfilePage() {
 
               {/* 内容区域 */}
               <div className="p-6">
-                {dashboardError && (
-                  <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
-                    {dashboardError}。如果刚新增表，请先执行对应 `.sql` 脚本并刷新页面。
+                {dashboardError ? (
+                  <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
+                    个人中心数据暂时无法加载。
+                    <button type="button" className="ml-2 font-semibold underline" onClick={() => setAttempt(value => value + 1)}>重新加载</button>
                   </div>
-                )}
-                {renderTabContent()}
+                ) : renderTabContent()}
               </div>
             </div>
           </div>
