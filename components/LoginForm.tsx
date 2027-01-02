@@ -5,22 +5,23 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { emailCallbackUrl } from '@/lib/auth/redirect'
+import { signInOrRegister } from '@/lib/auth/password'
 import { useUserStore } from '@/store/userStore'
 
-type Mode = 'email' | 'password' | 'recovery'
+type Step = 'login' | 'verify' | 'recovery' | 'reset-sent'
 type Props = { next: string; notice?: string; passwordUpdated?: boolean; recovery?: boolean }
 
 const notices: Record<string, string> = {
-  expired: '链接已失效，请重新获取登录链接。',
-  continue: '请在发起登录的浏览器里打开最新邮件。你也可以重新获取链接或使用密码登录。',
+  expired: '链接已失效。如果邮箱已验证，请直接使用密码登录。',
+  continue: '请使用邮箱和密码登录。如果还没有设置密码，请点击「忘记密码」。',
   github: 'GitHub 登录未完成，请重试。',
 }
 
 function authMessage(error: { code?: string; status?: number }) {
   if (error.status === 429) return '操作过于频繁，请稍后再试。'
   switch (error.code) {
-    case 'invalid_credentials': return '邮箱或密码有误，请重试或使用邮箱链接登录。'
-    case 'email_not_confirmed': return '邮箱还未验证，请使用邮箱链接登录。'
+    case 'invalid_credentials': return '邮箱或密码有误，请重试或点击「忘记密码」。'
+    case 'weak_password': return '密码强度不足，请使用更长的密码，搭配字母和数字。'
     case 'email_address_invalid': return '邮箱地址无效，请检查后再试。'
     default: return '暂时无法完成操作，请稍后重试。'
   }
@@ -29,23 +30,25 @@ function authMessage(error: { code?: string; status?: number }) {
 export default function LoginForm({ next, notice, passwordUpdated, recovery }: Props) {
   const router = useRouter()
   const initialize = useUserStore(state => state.initialize)
-  const [mode, setMode] = useState<Mode>(recovery ? 'recovery' : passwordUpdated ? 'password' : 'email')
+  const [step, setStep] = useState<Step>(recovery ? 'recovery' : 'login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState<'submit' | 'github' | null>(null)
   const [error, setError] = useState('')
-  const [sent, setSent] = useState(false)
-  const [returnMode, setReturnMode] = useState<Mode>('email')
   const [seconds, setSeconds] = useState(0)
   const [message, setMessage] = useState(
     passwordUpdated ? '密码已更新，请用新密码登录。'
       : notice && Object.hasOwn(notices, notice) ? notices[notice] : '',
   )
-  const isReset = mode === 'recovery'
-  const withPassword = mode === 'password'
-  const disabled = busy !== null
+  const verifying = step === 'verify'
+  const sent = verifying || step === 'reset-sent'
+  const disabled = !ready || busy !== null
   const link = 'text-sm font-medium text-brand-700 hover:underline disabled:opacity-50'
   const input = 'h-12 w-full rounded-lg border border-zinc-300 px-3 text-base outline-brand-600 placeholder:text-zinc-400'
+
+  // Never allow a native form submission before React takes over the page.
+  useEffect(() => { setReady(true) }, [])
 
   useEffect(() => {
     if (seconds <= 0) return
@@ -53,13 +56,12 @@ export default function LoginForm({ next, notice, passwordUpdated, recovery }: P
     return () => clearTimeout(timer)
   }, [seconds])
 
-  function changeMode(value: Mode) {
-    if (value === 'recovery' && mode !== 'recovery') setReturnMode(mode)
-    setMode(value)
+  function changeStep(value: Step) {
+    setStep(value)
     setError('')
     setMessage('')
     setPassword('')
-    setSent(false)
+    setSeconds(0)
   }
 
   async function handleGithubLogin() {
@@ -89,24 +91,27 @@ export default function LoginForm({ next, notice, passwordUpdated, recovery }: P
       const { auth } = createClient()
       const address = email.trim()
       const origin = window.location.origin
-      if (withPassword) {
-        const { data, error } = await auth.signInWithPassword({ email: address, password })
-        if (error) return setError(authMessage(error))
-        if (!data.session) return setError('登录未完成，请重试。')
-        await initialize()
-        router.replace(next)
-        router.refresh()
+      const emailRedirectTo = emailCallbackUrl(origin, next)
+      if (step === 'login') {
+        const result = await signInOrRegister(auth, { email: address, password }, emailRedirectTo)
+        if (typeof result !== 'string') return setError(authMessage(result))
+        if (result === 'failed') return setError('登录未完成，请重试。')
+        if (result === 'signed-in') {
+          await initialize()
+          router.replace(next)
+          router.refresh()
+          return
+        }
+        changeStep('verify')
+        if (result === 'verification-sent') setSeconds(60)
         return
       }
 
-      const { error } = isReset
-        ? await auth.resetPasswordForEmail(address, { redirectTo: origin + '/auth/callback?next=/reset-password' })
-        : await auth.signInWithOtp({
-            email: address,
-            options: { shouldCreateUser: true, emailRedirectTo: emailCallbackUrl(origin, next) },
-          })
+      const { error } = verifying
+        ? await auth.resend({ type: 'signup', email: address, options: { emailRedirectTo } })
+        : await auth.resetPasswordForEmail(address, { redirectTo: origin + '/auth/callback?next=/reset-password' })
       if (error) return setError(authMessage(error))
-      setSent(true)
+      setStep(verifying ? 'verify' : 'reset-sent')
       setSeconds(60)
     } catch {
       setError('连接失败，请检查网络后重试。')
@@ -118,20 +123,22 @@ export default function LoginForm({ next, notice, passwordUpdated, recovery }: P
   return (
     <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-14">
       <section className="rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-950 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold">{sent ? '请查收邮件' : isReset ? '找回密码' : '登录 TAVA 社区'}</h1>
-        {sent ? (
-          <div role="status" className="mt-3 space-y-2 text-sm leading-6 text-zinc-600">
-            <p>{isReset ? '如果该邮箱已注册，密码重置邮件会发至' : '登录链接已发至'} <strong className="break-all text-zinc-950">{email.trim()}</strong>。</p>
-            <p>请在当前浏览器打开邮件中的链接。如果没收到，请检查垃圾邮件。</p>
-          </div>
-        ) : (
-          <p className="mt-2 text-sm leading-6 text-zinc-600">
-            {isReset ? '输入账号邮箱，获取密码重置链接。' : withPassword ? '使用邮箱和密码登录。' : '通过邮件链接登录，首次使用会自动注册。'}
-          </p>
-        )}
+        <h1 className="text-2xl font-bold">
+          {verifying ? '验证邮箱' : sent ? '请查收邮件' : step === 'recovery' ? '找回密码' : '登录 TAVA 社区'}
+        </h1>
+        <div role="status" className="mt-2 space-y-2 text-sm leading-6 text-zinc-600">
+          {step === 'login' && <p>新邮箱自动注册，仅首次需要验证。</p>}
+          {step === 'recovery' && <p>输入账号邮箱，获取密码重置链接。</p>}
+          {verifying && (
+            <p>请查收 <strong className="break-all text-zinc-950">{email.trim()}</strong> 的验证邮件。只需验证一次，之后可直接用密码登录。</p>
+          )}
+          {step === 'reset-sent' && (
+            <p>如果该邮箱已注册，密码重置邮件会发至 <strong className="break-all text-zinc-950">{email.trim()}</strong>。请在当前浏览器打开邮件中的链接。</p>
+          )}
+        </div>
         {message && <p role="status" className="mt-4 rounded-lg bg-zinc-50 p-3 text-sm leading-6 text-zinc-700">{message}</p>}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="mt-6 space-y-4">
           {!sent && (
             <label className="block" htmlFor="email">
               <span className="mb-2 block text-sm font-medium">邮箱</span>
@@ -140,38 +147,35 @@ export default function LoginForm({ next, notice, passwordUpdated, recovery }: P
                 value={email} onChange={e => setEmail(e.target.value)} />
             </label>
           )}
-          {withPassword && (
-            <label className="block" htmlFor="password">
-              <span className="mb-2 block text-sm font-medium">密码</span>
+          {step === 'login' && (
+            <div className="relative">
+              <label htmlFor="password" className="mb-2 block text-sm font-medium">密码</label>
               <input id="password" name="password" type="password" autoComplete="current-password"
-                placeholder="请输入密码" required disabled={disabled} className={input}
+                placeholder="请输入密码，至少 6 位" required minLength={6} disabled={disabled} className={input}
                 value={password} onChange={e => setPassword(e.target.value)} />
-            </label>
+              <button type="button" className={`absolute right-0 top-0 ${link}`} disabled={disabled} onClick={() => changeStep('recovery')}>忘记密码？</button>
+            </div>
           )}
           {error && <p role="alert" className="text-sm leading-6 text-red-700">{error}</p>}
           <button type="submit" disabled={disabled || (sent && seconds > 0)}
             className="h-12 w-full rounded-lg bg-brand-600 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
             {busy === 'submit' ? '处理中…' : sent ? (seconds ? `重新发送（${seconds} 秒）` : '重新发送')
-              : isReset ? '发送重置邮件' : withPassword ? '登录' : '继续'}
+              : step === 'recovery' ? '发送重置邮件' : '登录'}
           </button>
         </form>
 
-        <div className="mt-4 flex items-center justify-between gap-3">
-          {sent && <button type="button" className={link} disabled={disabled} onClick={() => changeMode(mode)}>更换邮箱</button>}
-          {isReset ? (
-            recovery ? <Link className={link} href="/login">返回登录</Link>
-              : <button type="button" className={link} disabled={disabled} onClick={() => changeMode(returnMode)}>返回登录</button>
-          ) : (
-            <>
-              <button type="button" className={link} disabled={disabled} onClick={() => changeMode(withPassword ? 'email' : 'password')}>
-                {withPassword ? '使用邮箱链接登录' : '使用密码登录'}
-              </button>
-              {!sent && <button type="button" className={link} disabled={disabled} onClick={() => changeMode('recovery')}>忘记密码？</button>}
-            </>
-          )}
-        </div>
+        {step !== 'login' && (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            {sent && <button type="button" className={link} disabled={disabled} onClick={() => {
+              changeStep(verifying ? 'login' : 'recovery')
+              setEmail('')
+            }}>更换邮箱</button>}
+            {recovery ? <Link className={link} href="/login">返回登录</Link>
+              : <button type="button" className={link} disabled={disabled} onClick={() => changeStep('login')}>返回登录</button>}
+          </div>
+        )}
 
-        {!isReset && !sent && (
+        {step === 'login' && (
           <div className="mt-6 border-t border-zinc-200 pt-5">
             <button type="button" onClick={handleGithubLogin} disabled={disabled}
               className="flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-zinc-300 text-sm font-medium hover:bg-zinc-50 disabled:opacity-50">

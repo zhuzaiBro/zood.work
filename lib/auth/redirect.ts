@@ -14,7 +14,7 @@ export function authDestination(value: unknown): string {
 export function emailCallbackUrl(origin: string, next: string) {
   const url = new URL('/auth/callback', origin)
   url.searchParams.set('next', authDestination(next))
-  url.searchParams.set('flow', 'email')
+  url.searchParams.set('flow', 'signup')
   return url.href
 }
 

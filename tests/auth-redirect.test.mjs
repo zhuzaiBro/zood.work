@@ -5,11 +5,11 @@ import { authDestination, callbackCredentials, emailCallbackUrl, loginAfterCallb
 const params = s => new URLSearchParams(s)
 const verifier = [{ name: 'sb-test-auth-token-code-verifier', value: 'verifier' }]
 
-test('email login preserves the requested lesson but never puts the password or email in the callback', () => {
+test('signup verification preserves the requested lesson but never puts the password or email in the callback', () => {
   const next = '/learn?courseId=example&lesson=2#notes'
   const callback = new URL(emailCallbackUrl('https://www.zood.work', next))
   assert.equal(callback.pathname, '/auth/callback')
-  assert.deepEqual(Object.fromEntries(callback.searchParams), { next, flow: 'email' })
+  assert.deepEqual(Object.fromEntries(callback.searchParams), { next, flow: 'signup' })
   callback.searchParams.set('code', 'one-use')
   const login = new URL(loginAfterCallback(callback.searchParams), callback.origin)
   assert.equal(login.pathname, '/login')
@@ -51,7 +51,7 @@ test('auth redirects reject off-site paths even after path normalization', () =>
   assert.equal(authDestination('/interview?role=crypto-bd'), '/interview?role=crypto-bd')
 })
 
-test('a login email opened outside the original browser offers a new link for the same lesson', () => {
+test('a signup email opened outside the original browser returns to password login for the same lesson', () => {
   const next = '/learn?courseId=sample&lessonId=first'
   const url = new URL(emailCallbackUrl('https://www.zood.work', next))
   url.searchParams.set('code', 'private')
