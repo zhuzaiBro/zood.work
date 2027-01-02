@@ -1,0 +1,78 @@
+/* This article has a short task label and a description. Its white reading
+   surface stays light even when the device prefers a dark theme. */
+.coaching :global(.document-prose.prose) table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: white;
+}
+
+.coaching :global(.document-prose.prose) thead {
+  background: #f4f5f7 !important;
+}
+
+.coaching :global(.document-prose.prose) thead th,
+.coaching :global(.document-prose.prose) tbody td {
+  padding: 1rem 1.25rem;
+  font-size: 1rem;
+  line-height: 1.75;
+  letter-spacing: normal;
+  text-align: left;
+  vertical-align: top;
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+
+.coaching :global(.document-prose.prose) thead th {
+  padding-block: .8rem;
+  border-color: #e2e8f0;
+  font-size: .9375rem;
+  font-weight: 700;
+  color: #172033 !important;
+}
+
+.coaching :global(.document-prose.prose) th:first-child {
+  width: 9rem;
+  box-shadow: inset 4px 0 #db1e24;
+}
+
+.coaching :global(.document-prose.prose) tbody tr {
+  background-color: #fff;
+  border-color: #e8ecf0;
+}
+
+.coaching :global(.document-prose.prose) tbody tr:nth-child(even) {
+  background-color: #fafbfc;
+}
+
+.coaching :global(.document-prose.prose) tbody td:first-child {
+  color: #0f172a;
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+@media (max-width: 600px) {
+  .coaching {
+    padding-inline: 1rem;
+  }
+
+  .coaching > header h1 {
+    font-size: clamp(1.875rem, 8vw, 2.375rem);
+  }
+
+  .coaching :global(.document-prose.prose) th:first-child {
+    width: 6.25rem;
+  }
+
+  .coaching :global(.document-prose.prose) thead th,
+  .coaching :global(.document-prose.prose) tbody td {
+    padding: .75rem .5rem;
+    font-size: .875rem;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
+}
