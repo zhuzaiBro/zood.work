@@ -14,6 +14,8 @@ import styles from './coaching.module.css'
 
 export const revalidate = 60
 
+const coachingSlug = 'ai-growth-coaching'
+
 interface PageProps {
   params: Promise<{ slug: string }>
 }
@@ -22,6 +24,8 @@ async function loadPost(slug: string) {
   try {
     const { post } = await platformPublic<{ post: any }>(
       `/api/platform/posts/by-slug?slug=${encodeURIComponent(slug)}`,
+      // Keep the public guide and its social preview in sync with edits in the CMS.
+      slug === coachingSlug ? { cache: 'no-store' } : undefined,
     )
     return post ?? null
   } catch (error) {
@@ -95,7 +99,7 @@ export default async function PostPage({ params }: PageProps) {
       </div>
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <article className={`${slug === 'ai-growth-coaching' ? styles.coaching : ''} mx-auto max-w-4xl rounded-[28px] bg-white/96 px-6 py-8 shadow-[0_24px_80px_rgba(148,163,184,0.18)] ring-1 ring-slate-200/70 sm:px-10 lg:px-14`}>
+        <article className={`${slug === coachingSlug ? styles.coaching : ''} mx-auto max-w-4xl rounded-[28px] bg-white/96 px-6 py-8 shadow-[0_24px_80px_rgba(148,163,184,0.18)] ring-1 ring-slate-200/70 sm:px-10 lg:px-14`}>
           <header className="mb-10">
             <div className="mb-6 flex flex-wrap items-center gap-2 text-xs text-slate-400">
               <span className="rounded-full bg-slate-100 px-3 py-1 font-medium text-slate-500">
